@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>3D Electromagnetic Spectrum & Telecommunications Explorer</title>
+<style>
+  :root {
+    --bg:#07111f; --panel:#0d1b2d; --panel2:#10243a; --line:#264661; --text:#eef7ff;
+    --muted:#9eb4c8; --accent:#56d6ff; --accent2:#9d7dff; --good:#61d095; --warn:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}
+  button,input,select{font:inherit}
+  .app{height:100%;display:grid;grid-template-columns:minmax(280px,350px) minmax(0,1fr) minmax(290px,360px);grid-template-rows:auto minmax(0,1fr);gap:0}
+  header{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:14px 18px;background:linear-gradient(180deg,#0b1d32,#081523);border-bottom:1px solid var(--line)}
+  header .title{font-weight:800;font-size:clamp(18px,2vw,28px);letter-spacing:-.02em}
+  header .subtitle{color:var(--muted);font-size:13px;max-width:780px}
+  .panel{background:linear-gradient(180deg,var(--panel),#091725);min-height:0;overflow:auto}
+  .left{border-right:1px solid var(--line);padding:16px}
+  .right{border-left:1px solid var(--line);padding:16px}
+  .stageWrap{position:relative;min-width:0;min-height:0;background:
+    radial-gradient(circle at 50% 20%,rgba(63,120,166,.18),transparent 38%),
+    linear-gradient(180deg,#06101d,#081321 55%,#050c15)}
+  canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  canvas.dragging{cursor:grabbing}
+  .stageHud{position:absolute;inset:12px 12px auto 12px;display:flex;gap:8px;justify-content:space-between;pointer-events:none}
+  .hudGroup{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{pointer-events:auto;padding:8px 10px;border:1px solid #2a4c68;background:#0b1a2ad9;border-radius:10px;color:#ddecf8;font-size:12px;backdrop-filter:blur(8px)}
+  .chip button{all:unset;cursor:pointer;color:inherit}
+  .tooltip{position:absolute;pointer-events:none;display:none;max-width:260px;padding:9px 10px;border-radius:8px;background:#06121ef2;border:1px solid #315570;box-shadow:0 8px 28px #0008;font-size:12px;z-index:5}
+  .section{padding:0 0 16px;margin:0 0 16px;border-bottom:1px solid #1d3650}
+  .section:last-child{border-bottom:0}
+  h2{margin:0 0 11px;font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#b8cde0}
+  .label{display:flex;justify-content:space-between;gap:12px;align-items:end;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .bigValue{font-size:28px;font-weight:800;line-height:1.05;color:white;letter-spacing:-.03em}
+  .subValue{font-size:12px;color:var(--muted);margin-top:5px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .freqInput{display:grid;grid-template-columns:1fr 88px;gap:8px;margin-top:10px}
+  input[type=text],select{width:100%;border:1px solid #2a4d68;background:#081726;color:var(--text);padding:9px 10px;border-radius:9px;outline:none}
+  input[type=text]:focus,select:focus{border-color:var(--accent)}
+  .presetGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+  .preset,.btn{border:1px solid #2b506d;background:#0b2033;color:#e9f5ff;padding:8px 9px;border-radius:9px;cursor:pointer;transition:.15s}
+  .preset:hover,.btn:hover{background:#12324d;border-color:#467c9f}
+  .btn.active{background:#123c53;border-color:#56d6ff;box-shadow:0 0 0 1px #56d6ff33 inset}
+  .toggleRow{display:flex;gap:7px;flex-wrap:wrap}
+  .toggle{display:flex;align-items:center;gap:8px;padding:8px 9px;border:1px solid #284760;background:#0a1c2d;border-radius:9px;cursor:pointer;font-size:12px;color:#cfe0ee}
+  .toggle input{accent-color:var(--accent)}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:11px;color:#b9cfdf}
+  .legendItem{display:flex;gap:8px;align-items:center}
+  .swatch{width:12px;height:12px;border-radius:3px;box-shadow:0 0 0 1px #ffffff2a inset}
+  .metricGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+  .metric{padding:10px;border-radius:10px;background:#0a1b2b;border:1px solid #203d56}
+  .metric .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+  .metric .v{font-size:15px;font-weight:700;margin-top:4px}
+  .matchList{display:grid;gap:8px;margin-top:10px}
+  .match{padding:10px;border:1px solid #29485f;border-radius:10px;background:#091a29;cursor:pointer}
+  .match:hover{border-color:#4a7898;background:#0d2235}
+  .match .name{font-weight:700;font-size:13px}
+  .match .meta{font-size:11px;color:var(--muted);margin-top:3px}
+  .match.none{cursor:default;color:var(--muted);font-size:12px}
+  .scopeNote{padding:10px 11px;border:1px solid #315570;border-radius:10px;background:#0b2033;color:#cfe0ee;font-size:11px;line-height:1.45;margin-bottom:9px}
+  .scopeNote.noncomm{border-color:#6b5a2d;background:#211c10;color:#f2dfaa}
+  .match.use{cursor:default;border-color:#4f4930;background:#17170f}
+  .match.use:hover{border-color:#4f4930;background:#17170f}
+  .match .usageTag{display:inline-block;margin-top:6px;padding:3px 5px;border-radius:5px;background:#3a3218;color:#f5dc8c;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+  .detailCard{padding:12px;border-radius:12px;background:linear-gradient(180deg,#10253b,#0a1a2a);border:1px solid #31506a}
+  .detailTitle{font-size:18px;font-weight:800;margin-bottom:4px}
+  .badge{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:4px 6px;border-radius:6px;background:#16344d;color:#cbe8ff;margin-right:5px}
+  .detailText{font-size:12px;line-height:1.5;color:#c6d8e7;margin-top:10px}
+  .note{font-size:11px;line-height:1.45;color:#8fa9bd}
+  .waveBox{height:86px;margin-top:10px;border-radius:10px;background:#07131f;border:1px solid #203d56;overflow:hidden}
+  .waveBox canvas{width:100%;height:100%}
+  .lambdaViz{margin-top:10px;padding:10px;border-radius:10px;background:#081523;border:1px solid #203d56}
+  .lambdaCaption{font-size:11px;color:#cfe0ee;margin-bottom:8px;font-weight:700;letter-spacing:.02em}
+  .lambdaTrack{position:relative;height:34px;border-radius:8px;background:linear-gradient(180deg,#0a1b2b,#081321);border:1px solid #1d3650;overflow:hidden}
+  .lambdaTrack::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:2px;transform:translateY(-50%);background:rgba(86,214,255,.18)}
+  .lambdaArrow{position:absolute;left:16px;top:50%;height:0;border-top:2px solid #56d6ff;transform:translateY(-50%);width:65%}
+  .lambdaArrow::before,.lambdaArrow::after{content:"";position:absolute;top:-5px;width:10px;height:10px;border-top:2px solid #56d6ff}
+  .lambdaArrow::before{left:-1px;border-left:2px solid #56d6ff;transform:rotate(-45deg)}
+  .lambdaArrow::after{right:-1px;border-right:2px solid #56d6ff;transform:rotate(45deg)}
+  .lambdaScale{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:#8fa9bd;margin-top:6px}
+  .lambdaLabel{font-size:11px;color:#ddecf8;margin-top:8px;line-height:1.4}
+  .axisHint{position:absolute;left:16px;bottom:14px;font-size:11px;color:#8facbf;background:#081522cc;border:1px solid #25445d;border-radius:8px;padding:7px 9px;pointer-events:none}
+  .topTabs{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .topTab{border:1px solid #2b506d;background:#0a1b2b;color:#cfe0ee;padding:9px 12px;border-radius:10px;cursor:pointer;font-weight:700;font-size:12px}
+  .topTab:hover{background:#12324d;border-color:#467c9f}
+  .topTab.active{background:#123c53;border-color:#56d6ff;color:#fff;box-shadow:0 0 0 1px #56d6ff33 inset}
+  .waveTabPanel{grid-column:1/-1;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr) minmax(290px,360px);background:#07111f}
+  .waveTabPanel[hidden]{display:none!important}
+  .waveSide{padding:16px;background:linear-gradient(180deg,var(--panel),#091725);overflow:auto;min-height:0}
+  .waveSide.leftWave{border-right:1px solid var(--line)}
+  .waveSide.rightWave{border-left:1px solid var(--line)}
+  .waveCenter{position:relative;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(360px,1fr) auto;background:radial-gradient(circle at 50% 15%,rgba(63,120,166,.18),transparent 38%),linear-gradient(180deg,#06101d,#081321 58%,#050c15)}
+  .wave3DWrap{position:relative;min-height:360px}
+  #wave3DScene{width:100%;height:100%;display:block;touch-action:none}
+  .waveOverlay{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+  .waveOverlay .chip{pointer-events:auto}
+  .waveTimePanel{padding:12px 14px 14px;border-top:1px solid var(--line);background:#07131f}
+  .waveTimeTitle{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:7px;font-size:12px;color:#cfe0ee;font-weight:700}
+  .waveTimeTitle span{color:var(--muted);font-weight:500}
+  #waveTimeCanvas{width:100%;height:120px;display:block;border:1px solid #203d56;border-radius:10px;background:#06111d}
+  .formulaBox{padding:12px;border-radius:12px;background:#0a1b2b;border:1px solid #29485f;margin-top:10px}
+  .formulaMain{font-size:21px;font-weight:800;letter-spacing:.01em;color:#fff}
+  .formulaExplain{font-size:11px;line-height:1.45;color:var(--muted);margin-top:6px}
+  .relationArrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:10px 0;padding:10px;border-radius:10px;background:#081726;border:1px solid #203d56;text-align:center}
+  .relationArrow .side{font-size:12px;font-weight:800}.relationArrow .mid{font-size:18px;color:var(--accent)}
+  .relationArrow small{display:block;color:var(--muted);font-size:10px;font-weight:500;margin-top:3px}
+  .durationGrid{display:grid;grid-template-columns:1fr 86px;gap:8px;margin-top:8px}
+  .conceptCallout{padding:11px;border-radius:10px;background:#10253b;border:1px solid #31506a;font-size:12px;line-height:1.5;color:#d4e4f0;margin-top:10px}
+  .conceptCallout strong{color:#fff}
+  .waveMetricGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .waveMetric{padding:10px;border-radius:10px;background:#0a1b2b;border:1px solid #203d56}
+  .waveMetric .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+  .waveMetric .v{font-size:16px;font-weight:800;margin-top:4px;word-break:break-word}
+  .waveLegend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:#a9bfd1}
+  .waveLegend span{display:inline-flex;align-items:center;gap:6px}.waveLegend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+  .tinyNote{font-size:10px;line-height:1.4;color:#8199ad;margin-top:7px}
+  .mobileTabs{display:none}
+  @media (max-width: 1050px){
+    .app{grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+    .right{position:absolute;right:10px;top:78px;bottom:10px;width:min(340px,42vw);z-index:10;border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 50px #0008;display:none}
+    .right.open{display:block}
+    .stageWrap{grid-column:2}
+    .stageHud .detailsBtn{display:block!important}
+    .waveTabPanel{grid-template-columns:280px minmax(0,1fr)}
+    .waveSide.rightWave{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  }
+  @media (max-width: 760px){
+    html,body{overflow:auto}
+    .app{height:auto;min-height:100%;display:block}
+    header{position:sticky;top:0;z-index:20;padding:10px 12px}.subtitle{display:none}
+    .left{border-right:0;border-bottom:1px solid var(--line);max-height:none}
+    .stageWrap{height:58vh;min-height:420px}
+    .right{position:static;display:block!important;width:auto;border-left:0;border-right:0;border-bottom:0;border-radius:0;box-shadow:none}
+    .presetGrid{grid-template-columns:repeat(3,1fr)}
+    .axisHint{display:none}
+    header{flex-wrap:wrap}.topTabs{width:100%;margin-left:0}.topTab{flex:1}
+    .waveTabPanel{display:block}.waveSide{overflow:visible}.waveSide.leftWave,.waveSide.rightWave{border-left:0;border-right:0;border-bottom:1px solid var(--line);display:block}.waveCenter{min-height:560px}.wave3DWrap{min-height:420px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div>
+    <div class="title">3D Electromagnetic Spectrum & Telecommunications Explorer</div>
+    <div class="subtitle">Explore telecommunications bands, then switch to the wavelength view to see how frequency changes the physical length of each wave cycle.</div>
+  </div>
+  <nav class="topTabs" aria-label="Explorer views">
+    <button type="button" class="topTab active" id="tabSpectrum" aria-selected="true">Spectrum &amp; telecom</button>
+    <button type="button" class="topTab" id="tabWave" aria-selected="false">Wavelength &amp; frequency</button>
+  </nav>
+</header>
+
+<aside class="panel left" id="leftPanel">
+  <section class="section">
+    <h2>Selected frequency</h2>
+    <div class="bigValue" id="freqBig">2.400 GHz</div>
+    <div class="subValue" id="lambdaBig">Physical distance of one cycle (wavelength λ): 12.49 cm</div>
+    <div style="margin-top:12px"><input id="freqSlider" type="range" min="3" max="24" step="0.001" value="9.380211" aria-label="Frequency exponent" /></div>
+    <div class="freqInput">
+      <input id="freqText" type="text" value="2.4" aria-label="Frequency value" />
+      <select id="freqUnit" aria-label="Frequency unit">
+        <option>Hz</option><option>kHz</option><option>MHz</option><option selected>GHz</option><option>THz</option><option>PHz</option><option>EHz</option>
+      </select>
+    </div>
+    <div class="presetGrid">
+      <button class="preset" data-f="1e6">1 MHz</button>
+      <button class="preset" data-f="100e6">FM 100 MHz</button>
+      <button class="preset" data-f="2.4e9">Wi‑Fi 2.4</button>
+      <button class="preset" data-f="5.8e9">Wi‑Fi 5.8</button>
+      <button class="preset" data-f="28e9">5G 28 GHz</button>
+      <button class="preset" data-f="193.414e12">1550 nm fiber</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>3D view</h2>
+    <div class="toggleRow">
+      <button class="btn active" id="fullView">Full spectrum</button>
+      <button class="btn" id="telecomView">Telecom zoom</button>
+      <button class="btn" id="focusView">Focus selection</button>
+    </div>
+    <div class="toggleRow" style="margin-top:8px">
+      <label class="toggle"><input id="showSpectrum" type="checkbox" checked /> Spectrum</label>
+      <label class="toggle"><input id="showITU" type="checkbox" checked /> ITU bands</label>
+      <label class="toggle"><input id="showGuided" type="checkbox" checked /> Guided</label>
+      <label class="toggle"><input id="showWireless" type="checkbox" checked /> Wireless</label>
+      <label class="toggle"><input id="showOptical" type="checkbox" checked /> Optical</label>
+      <label class="toggle"><input id="showLabels" type="checkbox" checked /> Labels</label>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Category legend</h2>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="section">
+    <h2>How to use</h2>
+    <div class="note">Drag the 3D scene to rotate it. Use the mouse wheel or trackpad to zoom. <strong>Click any electromagnetic band, ITU band, service, medium, or category label to zoom directly to its frequency range.</strong> Click a service or medium to inspect it. Selecting an electromagnetic spectrum region lists every modeled telecommunications technology that overlaps that entire region; regions without conventional telecom entries show clearly labeled practical non-communication uses. The glowing plane marks the selected frequency. Frequency positions are logarithmic.</div>
+  </section>
+</aside>
+
+<main class="stageWrap" id="stageWrap">
+  <canvas id="scene"></canvas>
+  <div class="stageHud">
+    <div class="hudGroup"><span class="chip">log₁₀(f / Hz)</span><span class="chip" id="hoverChip">Click a band, medium, or service to zoom</span><span class="chip" id="zoomChip">View: full spectrum</span></div>
+    <div class="hudGroup"><span class="chip detailsBtn" style="display:none"><button id="detailsToggle">Details</button></span><span class="chip"><button id="resetView">Reset camera</button></span></div>
+  </div>
+  <div class="tooltip" id="tooltip"></div>
+  <div class="axisHint">← lower frequency / longer wavelength &nbsp;&nbsp; | &nbsp;&nbsp; higher frequency / shorter wavelength →</div>
+</main>
+
+<aside class="panel right" id="rightPanel">
+  <section class="section">
+    <h2>Frequency analysis</h2>
+    <div class="metricGrid">
+      <div class="metric"><div class="k">EM region</div><div class="v" id="regionVal">Microwaves</div></div>
+      <div class="metric"><div class="k">ITU radio band</div><div class="v" id="ituVal">UHF</div></div>
+      <div class="metric"><div class="k">Frequency</div><div class="v" id="freqMetric">2.400 GHz</div></div>
+      <div class="metric"><div class="k">Physical distance λ</div><div class="v" id="lambdaMetric">12.49 cm</div></div>
+    </div>
+    <div class="waveBox"><canvas id="wave"></canvas></div>
+    <div class="lambdaViz">
+      <div class="lambdaCaption">Physical distance of one full cycle in space</div>
+      <div class="lambdaTrack"><div class="lambdaArrow" id="lambdaArrow"></div></div>
+      <div class="lambdaScale"><span>short wavelength / high frequency</span><span>long wavelength / low frequency</span></div>
+      <div class="lambdaLabel" id="lambdaLabel">λ = 12.49 cm · distance between equivalent points of the wave (for example, crest to crest).</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 id="matchHeading">Active at this frequency</h2>
+    <div class="matchList" id="matchList"></div>
+  </section>
+
+  <section class="section">
+    <h2>Selected item</h2>
+    <div class="detailCard" id="detailCard">
+      <div class="detailTitle">Wi‑Fi 2.4 GHz</div>
+      <div><span class="badge">Wireless</span><span class="badge">Service</span></div>
+      <div class="detailText">The 2.4 GHz ISM band is widely used by Wi‑Fi. Exact channel availability and permitted power depend on the country or region.</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="note"><strong>Accuracy note.</strong> Electromagnetic-region boundaries are conventional and approximate. In formal radio engineering, microwaves are part of the radio spectrum; this explorer separates them as a pedagogical region. Radio allocations and service bands vary by country, technology, and standard. Copper-cable ranges shown here are representative examples, not universal physical limits.</div>
+  </section>
+</aside>
+
+<section class="waveTabPanel" id="waveTabPanel" hidden>
+  <aside class="waveSide leftWave">
+    <section class="section">
+      <h2>Explore frequency</h2>
+      <div class="bigValue" id="waveFreqBig">150.0 MHz</div>
+      <div class="subValue" id="waveLambdaBig">λ = 1.999 m</div>
+      <div style="margin-top:12px"><input id="waveFreqSlider" type="range" min="3" max="15.5" step="0.001" value="8.176091" aria-label="Wave explorer frequency exponent" /></div>
+      <div class="freqInput">
+        <input id="waveFreqText" type="text" value="150" aria-label="Wave explorer frequency value" />
+        <select id="waveFreqUnit" aria-label="Wave explorer frequency unit">
+          <option>Hz</option><option>kHz</option><option selected>MHz</option><option>GHz</option><option>THz</option><option>PHz</option>
+        </select>
+      </div>
+      <div class="presetGrid">
+        <button type="button" class="wavePreset preset" data-f="100e6">FM 100 MHz</button>
+        <button type="button" class="wavePreset preset" data-f="150e6">TV 150 MHz</button>
+        <button type="button" class="wavePreset preset" data-f="600e6">TV 600 MHz</button>
+        <button type="button" class="wavePreset preset" data-f="2.4e9">Wi‑Fi 2.4</button>
+        <button type="button" class="wavePreset preset" data-f="28e9">5G 28 GHz</button>
+        <button type="button" class="wavePreset preset" data-f="193.414e12">Fiber 1550 nm</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Relationship</h2>
+      <div class="formulaBox">
+        <div class="formulaMain">λ = c / f</div>
+        <div class="formulaExplain">In free space, electromagnetic waves propagate at approximately c = 299,792,458 m/s. Higher frequency therefore means a shorter wavelength.</div>
+      </div>
+      <div class="relationArrow">
+        <div class="side">f ↑<small>more cycles each second</small></div>
+        <div class="mid">⇄</div>
+        <div class="side">λ ↓<small>shorter spatial cycle</small></div>
+      </div>
+      <label class="toggle"><input id="waveAnimate" type="checkbox" checked /> Animate propagation (slowed)</label>
+      <label class="toggle" style="margin-top:7px"><input id="waveShowB" type="checkbox" checked /> Show magnetic-field component</label>
+    </section>
+
+    <section class="section">
+      <h2>Transmission duration</h2>
+      <div class="note">This separates <strong>wavelength</strong> from the total spatial extent of a transmission.</div>
+      <div class="durationGrid">
+        <input id="durationValue" type="text" value="1" aria-label="Transmission duration value" />
+        <select id="durationUnit" aria-label="Transmission duration unit"><option>µs</option><option selected>ms</option><option>s</option></select>
+      </div>
+      <div class="conceptCallout" id="durationResult">A 1 ms transmission extends about 299.8 km in free space and contains about 150,000 cycles at 150 MHz.</div>
+    </section>
+  </aside>
+
+  <div class="waveCenter">
+    <div class="wave3DWrap" id="wave3DWrap">
+      <canvas id="wave3DScene" aria-label="3D wavelength and frequency visualization"></canvas>
+      <div class="waveOverlay">
+        <span class="chip" id="waveSpaceChip">Spatial view: dynamic window</span>
+        <span class="chip" id="waveLambdaChip">λ = 1.999 m</span>
+        <span class="chip">Drag to rotate</span>
+      </div>
+    </div>
+    <div class="waveTimePanel">
+      <div class="waveTimeTitle">Frequency at one fixed point <span id="periodCaption">Period T = 6.67 ns</span></div>
+      <canvas id="waveTimeCanvas" aria-label="Wave amplitude over time at a fixed point"></canvas>
+      <div class="tinyNote">The upper 3D view is a <strong>spatial snapshot</strong>: λ measures distance and the wavelength bracket resizes with frequency. This lower view is a <strong>time plot at one location</strong>: the period bracket also resizes with frequency, and f = 1/T.</div>
+    </div>
+  </div>
+
+  <aside class="waveSide rightWave">
+    <section class="section">
+      <h2>Current wave</h2>
+      <div class="waveMetricGrid">
+        <div class="waveMetric"><div class="k">Frequency f</div><div class="v" id="waveMetricF">150.0 MHz</div></div>
+        <div class="waveMetric"><div class="k">Wavelength λ</div><div class="v" id="waveMetricL">1.999 m</div></div>
+        <div class="waveMetric"><div class="k">Period T</div><div class="v" id="waveMetricT">6.67 ns</div></div>
+        <div class="waveMetric"><div class="k">Wave speed c</div><div class="v">299,792 km/s</div></div>
+      </div>
+      <div class="waveLegend"><span><i style="background:#56d6ff"></i>Electric field E</span><span><i style="background:#ff8a7a"></i>Magnetic field B</span></div>
+    </section>
+    <section class="section">
+      <h2>What does λ mean?</h2>
+      <div class="conceptCallout"><strong>λ is not the total size of the signal.</strong><br><br>It is the distance between two equivalent points of the repeating electromagnetic wave at the same instant, such as crest-to-crest. The 3D bracket marks exactly one wavelength.</div>
+      <div class="conceptCallout" id="waveInterpretation"><strong>At 150 MHz:</strong> the wave pattern repeats approximately every 2.0 m in space. A point 1.0 m farther along is half a cycle away.</div>
+    </section>
+    <section class="section">
+      <h2>Teaching interpretation</h2>
+      <div class="note"><strong>Frequency</strong> answers “how many cycles pass a fixed point each second?”<br><br><strong>Wavelength</strong> answers “how far apart are equivalent points of the wave in space?”<br><br>The animation is intentionally slowed. It illustrates propagation and phase; it does not attempt to animate hundreds of millions of cycles per second in real time.</div>
+    </section>
+  </aside>
+</section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const C = 299792458;
+  const $ = s => document.querySelector(s);
+  const canvas = $('#scene'), ctx = canvas.getContext('2d');
+  const wrap = $('#stageWrap'), tooltip = $('#tooltip');
+  const waveCanvas = $('#wave'), wctx = waveCanvas.getContext('2d');
+  const wave3DCanvas = $('#wave3DScene'), wave3Dctx = wave3DCanvas.getContext('2d');
+  const waveTimeCanvas = $('#waveTimeCanvas'), waveTimectx = waveTimeCanvas.getContext('2d');
+  let activeTab = 'spectrum';
+  let waveF = 150e6, wavePhase = 0, waveYaw = -0.42, wavePitch = -0.32, waveDrag = null, lastWaveFrame = performance.now();
+
+  const spectrumBands = [
+    {id:'radio',name:'Radio waves',lo:1e3,hi:3e8,color:'#4ea5ff'},
+    {id:'microwave',name:'Microwaves',lo:3e8,hi:3e11,color:'#55d39a'},
+    {id:'infrared',name:'Infrared',lo:3e11,hi:4e14,color:'#ff7e73'},
+    {id:'visible',name:'Visible light',lo:4e14,hi:7.9e14,color:'#f6d14a'},
+    {id:'ultraviolet',name:'Ultraviolet',lo:7.9e14,hi:3e16,color:'#b68aff'},
+    {id:'xray',name:'X-rays',lo:3e16,hi:3e19,color:'#68b9ff'},
+    {id:'gamma',name:'Gamma rays',lo:3e19,hi:1e24,color:'#b7c0ca'}
+  ];
+
+  const ituBands = [
+    {id:'VLF',name:'VLF',lo:3e3,hi:3e4,color:'#6889a8',desc:'Very Low Frequency · 3–30 kHz'},
+    {id:'LF',name:'LF',lo:3e4,hi:3e5,color:'#6f96b8',desc:'Low Frequency · 30–300 kHz'},
+    {id:'MF',name:'MF',lo:3e5,hi:3e6,color:'#77a4c6',desc:'Medium Frequency · 0.3–3 MHz'},
+    {id:'HF',name:'HF',lo:3e6,hi:3e7,color:'#7bb1d3',desc:'High Frequency · 3–30 MHz'},
+    {id:'VHF',name:'VHF',lo:3e7,hi:3e8,color:'#80bedf',desc:'Very High Frequency · 30–300 MHz'},
+    {id:'UHF',name:'UHF',lo:3e8,hi:3e9,color:'#84cbe9',desc:'Ultra High Frequency · 0.3–3 GHz'},
+    {id:'SHF',name:'SHF',lo:3e9,hi:3e10,color:'#89d6ef',desc:'Super High Frequency · 3–30 GHz'},
+    {id:'EHF',name:'EHF',lo:3e10,hi:3e11,color:'#8fe2f4',desc:'Extremely High Frequency · 30–300 GHz'}
+  ];
+
+  const items = [
+    {id:'am',name:'AM broadcast radio',kind:'service',cat:'wireless',lo:530e3,hi:1700e3,color:'#56a8ff',detail:'Representative medium-wave AM broadcast range: about 530–1700 kHz. Exact channel plans vary by region.'},
+    {id:'fm',name:'FM broadcast radio',kind:'service',cat:'wireless',lo:88e6,hi:108e6,color:'#56a8ff',detail:'FM broadcasting commonly occupies 88–108 MHz in many countries. Regional allocations can differ.'},
+    {id:'tv_vhf',name:'VHF television',kind:'service',cat:'wireless',lo:174e6,hi:230e6,color:'#5eb4ff',detail:'A representative VHF television range. Actual TV channel allocations differ by country and broadcasting system.'},
+    {id:'tv_uhf',name:'UHF television',kind:'service',cat:'wireless',lo:470e6,hi:694e6,color:'#5eb4ff',detail:'A representative modern UHF television range. The upper limit varies because spectrum has been reassigned differently across regions.'},
+    {id:'cell_low',name:'Cellular sub‑1 GHz',kind:'service',cat:'wireless',lo:600e6,hi:960e6,color:'#7b8cff',detail:'Representative low-band cellular spectrum. Exact LTE/5G bands are defined by regulators and 3GPP band plans.'},
+    {id:'cell_mid',name:'Cellular mid-band / 5G FR1',kind:'service',cat:'wireless',lo:1.7e9,hi:7.125e9,color:'#8a7fff',detail:'Representative cellular mid-band / 5G FR1 span. 3GPP FR1 extends into this region, but individual operator bands are narrower.'},
+    {id:'wifi24',name:'Wi‑Fi 2.4 GHz',kind:'service',cat:'wireless',lo:2.400e9,hi:2.4835e9,color:'#00d6c6',detail:'Wi‑Fi uses the 2.4 GHz ISM band. Channel availability and power limits depend on the regulatory domain.'},
+    {id:'bt',name:'Bluetooth',kind:'service',cat:'wireless',lo:2.402e9,hi:2.480e9,color:'#29c6ff',detail:'Bluetooth operates in the 2.4 GHz ISM band, using frequency hopping across its allocated channels.'},
+    {id:'wifi5',name:'Wi‑Fi 5 GHz',kind:'service',cat:'wireless',lo:5.15e9,hi:5.895e9,color:'#00d6c6',detail:'Representative 5 GHz Wi‑Fi span. Which sub-bands and channels are permitted depends on the country.'},
+    {id:'wifi6',name:'Wi‑Fi 6 GHz',kind:'service',cat:'wireless',lo:5.925e9,hi:7.125e9,color:'#00d6c6',detail:'Wi‑Fi can use parts of 5.925–7.125 GHz where regulators have opened the 6 GHz band. Availability is region-dependent.'},
+    {id:'satc',name:'Satellite C band',kind:'service',cat:'wireless',lo:4e9,hi:8e9,color:'#4f82ff',detail:'The traditional satellite C band is roughly 4–8 GHz, with different portions used for uplink and downlink.'},
+    {id:'satku',name:'Satellite Ku band',kind:'service',cat:'wireless',lo:12e9,hi:18e9,color:'#4f82ff',detail:'Ku-band satellite communication occupies roughly 12–18 GHz, with specific allocations for different services.'},
+    {id:'satka',name:'Satellite Ka band',kind:'service',cat:'wireless',lo:26.5e9,hi:40e9,color:'#4f82ff',detail:'Ka-band satellite systems operate roughly from 26.5–40 GHz, with service-specific uplink and downlink allocations.'},
+    {id:'mw',name:'Terrestrial microwave links',kind:'service',cat:'wireless',lo:1e9,hi:40e9,color:'#48a7e8',detail:'Point-to-point terrestrial microwave systems use many licensed bands from around 1 GHz into the tens of GHz. This span is representative, not one continuous allocation.'},
+    {id:'fr2',name:'5G FR2-1 / mmWave',kind:'service',cat:'wireless',lo:24.25e9,hi:52.6e9,color:'#a077ff',detail:'3GPP 5G NR FR2-1 covers 24.25–52.6 GHz. Individual NR bands occupy only portions of this span; higher FR2-2 spectrum is not shown in this example.'},
+    {id:'vlc',name:'Visible-light communication / Li‑Fi',kind:'service',cat:'wireless',lo:4.0e14,hi:7.9e14,color:'#f6d14a',detail:'Visible-light communication modulates LEDs or other optical sources to transmit data through free space. This span represents the visible region conceptually; practical systems use narrower source spectra rather than the entire band.'},
+
+    {id:'dsl',name:'Twisted pair — DSL example',kind:'medium',cat:'guided',lo:25e3,hi:35.328e6,color:'#55d09b',detail:'Twisted-pair copper can carry many signal spectra. This bar shows a representative DSL spectrum, from tens of kilohertz to tens of megahertz—not a universal cable limit.'},
+    {id:'coax',name:'Coaxial cable — broadband example',kind:'medium',cat:'guided',lo:5e6,hi:1.2e9,color:'#45c18b',detail:'Coaxial cable supports a wide range of RF signals. This bar shows a representative cable-TV/broadband span, not the physical limit of coax.'},
+    {id:'fiber_o',name:'Optical fiber — O band',kind:'medium',cat:'optical',lo:C/1360e-9,hi:C/1260e-9,color:'#ff9d4d',detail:'The optical O-band spans about 1260–1360 nm, corresponding to roughly 220–238 THz. 1310 nm is a common transmission window.'},
+    {id:'fiber_c',name:'Optical fiber — C band',kind:'medium',cat:'optical',lo:C/1565e-9,hi:C/1530e-9,color:'#ff7d3f',detail:'The optical C-band spans about 1530–1565 nm, around 191.6–196.0 THz. 1550 nm lies in this important low-loss telecom window.'},
+    {id:'fiber_l',name:'Optical fiber — L band',kind:'medium',cat:'optical',lo:C/1625e-9,hi:C/1565e-9,color:'#ff6a4f',detail:'The optical L-band spans about 1565–1625 nm, around 184.5–191.6 THz, extending wavelength-division multiplexing capacity.'},
+    {id:'fiber850',name:'Multimode fiber — 850 nm window',kind:'medium',cat:'optical',lo:C/900e-9,hi:C/800e-9,color:'#ffbd4a',detail:'Around 850 nm is a common short-reach multimode-fiber transmission window. The bar indicates a representative neighborhood rather than a standardized single band.'}
+  ];
+
+  const catNames = {guided:'Guided electrical medium',wireless:'Wireless / free space',optical:'Optical fiber'};
+  const catColors = {guided:'#55d09b',wireless:'#5aa9ff',optical:'#ff8a4c'};
+  const unitMult = {Hz:1,kHz:1e3,MHz:1e6,GHz:1e9,THz:1e12,PHz:1e15,EHz:1e18};
+
+  // Practical examples shown only when a selected EM region has no conventional
+  // telecommunications technology represented by the 3D dataset.
+  const nonCommunicationUses = {
+    ultraviolet: {
+      note:'No conventional telecommunications technology in this explorer is assigned to the ultraviolet region. The examples below are practical non-communication uses. Specialized UV optical links exist in niche and research settings, but UV is not treated here as a mainstream telecommunications band.',
+      uses:[
+        {name:'UV‑C disinfection',meta:'Healthcare · water · air treatment',detail:'Short-wavelength ultraviolet radiation can inactivate microorganisms and is used for surface, air, and water disinfection.'},
+        {name:'UV photolithography',meta:'Semiconductor manufacturing',detail:'Ultraviolet light is used to pattern very small features during integrated-circuit fabrication.'},
+        {name:'Fluorescence and forensic inspection',meta:'Imaging · analysis',detail:'UV excitation can reveal fluorescent materials used in inspection, authentication, leak detection, and forensic analysis.'}
+      ]
+    },
+    xray: {
+      note:'X-rays are not used as a conventional telecommunications carrier in this explorer. The examples below are non-communication applications. Experimental X-ray communication has been demonstrated for specialized research, but it is not a mainstream telecom technology.',
+      uses:[
+        {name:'Medical radiography and CT',meta:'Medical imaging',detail:'X-rays pass through tissue with material-dependent attenuation, enabling radiographs and computed-tomography images.'},
+        {name:'Security and industrial inspection',meta:'Non-destructive inspection',detail:'X-ray imaging can inspect luggage, welds, castings, electronics, and other structures without opening or destroying them.'},
+        {name:'X-ray crystallography',meta:'Materials · molecular structure',detail:'Diffraction of X-rays by crystals is used to determine atomic and molecular structures.'},
+        {name:'X-ray astronomy',meta:'Scientific observation',detail:'Space telescopes detect X-rays emitted by energetic astronomical objects and processes.'}
+      ]
+    },
+    gamma: {
+      note:'Gamma rays are not used for conventional telecommunications. The examples below are practical non-communication uses of very high-energy electromagnetic radiation.',
+      uses:[
+        {name:'Cancer radiotherapy',meta:'Medicine',detail:'High-energy photons can deliver controlled ionizing radiation to damage malignant tissue.'},
+        {name:'Sterilization and irradiation',meta:'Medical supplies · food processing',detail:'Gamma irradiation can reduce microorganisms in packaged medical products and selected food-processing applications.'},
+        {name:'Nuclear medicine imaging',meta:'PET · SPECT',detail:'Gamma photons emitted directly or indirectly by radiotracers are detected to form diagnostic images.'},
+        {name:'Industrial radiography',meta:'Non-destructive inspection',detail:'Penetrating gamma radiation can reveal internal defects in thick components and welded structures.'}
+      ]
+    }
+  };
+
+  let selectedF = 2.4e9;
+  let selectedItem = items.find(x=>x.id==='wifi24');
+  let activeSpectrumBand = null;
+  let hoverObj = null;
+  let yaw = -0.34, pitch = -0.44, zoom = 1.0;
+  let viewLo = 3, viewHi = 24;
+  let targetViewLo = 3, targetViewHi = 24;
+  let drag = null;
+  let objectsForHit = [];
+  let labelsEnabled = true;
+
+  function logF(f){return Math.log10(f)}
+  function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+  function lerp(a,b,t){return a+(b-a)*t}
+  function hexToRgb(hex){const h=hex.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+  function shade(hex,k,alpha=1){const [r,g,b]=hexToRgb(hex);return `rgba(${Math.round(clamp(r*k,0,255))},${Math.round(clamp(g*k,0,255))},${Math.round(clamp(b*k,0,255))},${alpha})`}
+  function bestFreq(f){
+    const units=[['EHz',1e18],['PHz',1e15],['THz',1e12],['GHz',1e9],['MHz',1e6],['kHz',1e3],['Hz',1]];
+    const [u,m]=units.find(([,m])=>f>=m) || ['Hz',1];
+    const v=f/m; return `${v>=100? v.toFixed(0): v>=10? v.toFixed(2):v.toFixed(3)} ${u}`;
+  }
+  function bestLength(m){
+    const a=Math.abs(m);
+    if(a>=1e3)return (m/1e3).toFixed(3)+' km';
+    if(a>=1)return m.toFixed(3)+' m';
+    if(a>=1e-2)return (m*100).toFixed(2)+' cm';
+    if(a>=1e-3)return (m*1e3).toFixed(2)+' mm';
+    if(a>=1e-6)return (m*1e6).toFixed(2)+' µm';
+    if(a>=1e-9)return (m*1e9).toFixed(1)+' nm';
+    if(a>=1e-12)return (m*1e12).toFixed(1)+' pm';
+    return m.toExponential(3)+' m';
+  }
+  function regionFor(f){return spectrumBands.find(b=>f>=b.lo && f<b.hi) || spectrumBands[spectrumBands.length-1]}
+  function ituFor(f){return ituBands.find(b=>f>=b.lo && f<b.hi)}
+  function isShown(item){
+    if(item.cat==='guided')return $('#showGuided').checked;
+    if(item.cat==='wireless')return $('#showWireless').checked;
+    if(item.cat==='optical')return $('#showOptical').checked;
+    return true;
+  }
+  function xFromLog(logv){return ((logv-viewLo)/(viewHi-viewLo)-.5)*20}
+  function xFromF(f){return xFromLog(logF(f))}
+
+  function worldToCamera(p){
+    const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+    let x=p.x, y=p.y, z=p.z;
+    const x1=cy*x + sy*z, z1=-sy*x + cy*z;
+    const y2=cp*y - sp*z1, z2=sp*y + cp*z1;
+    return {x:x1,y:y2,z:z2};
+  }
+  function project(p,w,h){
+    const q=worldToCamera(p);
+    const cam=23/zoom, denom=cam-q.z;
+    const s=Math.min(w,h)*0.84/denom;
+    return {x:w/2+q.x*s,y:h/2-q.y*s,z:q.z,s};
+  }
+  function faceNormalBrightness(name){return name==='top'?1.12:name==='front'?1:name==='side'?0.78:0.66}
+
+  function addBox(drawList,obj,x1,x2,y,z,dy,dz,color,alpha=1){
+    if(x2<x1){const t=x1;x1=x2;x2=t}
+    const y1=y-dy/2,y2=y+dy/2,z1=z-dz/2,z2=z+dz/2;
+    const v={
+      a:{x:x1,y:y1,z:z1},b:{x:x2,y:y1,z:z1},c:{x:x2,y:y2,z:z1},d:{x:x1,y:y2,z:z1},
+      e:{x:x1,y:y1,z:z2},f:{x:x2,y:y1,z:z2},g:{x:x2,y:y2,z:z2},h:{x:x1,y:y2,z:z2}
+    };
+    const faces=[
+      ['front',[v.e,v.f,v.g,v.h]],['back',[v.a,v.b,v.c,v.d]],['top',[v.h,v.g,v.c,v.d]],
+      ['bottom',[v.e,v.f,v.b,v.a]],['side',[v.f,v.b,v.c,v.g]],['side',[v.e,v.a,v.d,v.h]]
+    ];
+    for(const [name,pts] of faces){
+      const camPts=pts.map(worldToCamera); const depth=camPts.reduce((a,p)=>a+p.z,0)/4;
+      drawList.push({type:'face',pts,depth,fill:shade(color,faceNormalBrightness(name),alpha),stroke:shade(color,.52,Math.min(1,alpha+.1)),obj});
+    }
+  }
+
+  function screenBoundsForBox(x1,x2,y,z,dy,dz,W,H){
+    if(x2<x1){const t=x1;x1=x2;x2=t}
+    const xs=[x1,x2], ys=[y-dy/2,y+dy/2], zs=[z-dz/2,z+dz/2];
+    const pts=[];
+    xs.forEach(x=>ys.forEach(yy=>zs.forEach(zz=>pts.push(project({x,y:yy,z:zz},W,H)))));
+    const sx=pts.map(p=>p.x), sy=pts.map(p=>p.y);
+    const minX=Math.min(...sx)-5,maxX=Math.max(...sx)+5,minY=Math.min(...sy)-5,maxY=Math.max(...sy)+5;
+    return {minX,maxX,minY,maxY};
+  }
+
+  function hitAt(clientX,clientY){
+    const rect=canvas.getBoundingClientRect(), mx=clientX-rect.left, my=clientY-rect.top;
+    const hits=objectsForHit.filter(o=>mx>=o.screen.minX&&mx<=o.screen.maxX&&my>=o.screen.minY&&my<=o.screen.maxY);
+    if(!hits.length)return null;
+    const priority={item:0,itu:1,band:2,category:3};
+    hits.sort((a,b)=>{
+      const pa=priority[a.type]??9,pb=priority[b.type]??9;
+      if(pa!==pb)return pa-pb;
+      const aa=(a.screen.maxX-a.screen.minX)*(a.screen.maxY-a.screen.minY);
+      const ab=(b.screen.maxX-b.screen.minX)*(b.screen.maxY-b.screen.minY);
+      return aa-ab;
+    });
+    return hits[0];
+  }
+
+  function drawScene(){
+    const dpr=Math.min(2,window.devicePixelRatio||1), rect=canvas.getBoundingClientRect();
+    if(canvas.width!==Math.round(rect.width*dpr)||canvas.height!==Math.round(rect.height*dpr)){canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr)}
+    const w=canvas.width,h=canvas.height; ctx.clearRect(0,0,w,h); ctx.save(); ctx.scale(dpr,dpr);
+    const W=rect.width,H=rect.height;
+    const drawList=[]; objectsForHit=[];
+
+    viewLo=lerp(viewLo,targetViewLo,.13); viewHi=lerp(viewHi,targetViewHi,.13);
+
+    // floor grid
+    ctx.lineWidth=1; ctx.strokeStyle='rgba(87,146,188,.10)';
+    for(let yi=-7;yi<=2;yi+=1){
+      const a=project({x:-10.7,y:yi,z:-2.4},W,H), b=project({x:10.7,y:yi,z:-2.4},W,H);
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }
+    for(let i=0;i<=21;i++){
+      const x=-10+i; const a=project({x,y:2,z:-2.4},W,H),b=project({x,y:-7,z:-2.4},W,H);
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }
+
+    if($('#showSpectrum').checked){
+      spectrumBands.forEach((b,idx)=>{
+        const a=clamp(xFromF(b.lo),-10,10), c=clamp(xFromF(b.hi),-10,10);
+        if(c<=-10||a>=10)return;
+        addBox(drawList,{type:'band',data:b},a,c,1.05,0,.78,.72,b.color,.95);
+      });
+    }
+    if($('#showITU').checked){
+      ituBands.forEach(b=>{
+        const a=xFromF(b.lo), c=xFromF(b.hi); if(c<-10||a>10)return;
+        addBox(drawList,{type:'itu',data:b},clamp(a,-10,10),clamp(c,-10,10),-.35,-.35,.58,.62,b.color,.88);
+      });
+    }
+
+    const visibleItems=items.filter(isShown);
+    const lanes={guided:-2.3,wireless:-3.9,optical:-5.5};
+    const zcat={guided:-.95,wireless:0,optical:.95};
+    const catStacks={guided:0,wireless:0,optical:0};
+    visibleItems.forEach(it=>{
+      let a=xFromF(it.lo),c=xFromF(it.hi); if(c<-10||a>10)return;
+      a=clamp(a,-10,10); c=clamp(c,-10,10);
+      const k=catStacks[it.cat]++; const y=lanes[it.cat] - (k%3)*.38; const z=zcat[it.cat] + Math.floor(k/3)*.28;
+      const obj={type:'item',data:it};
+      addBox(drawList,obj,a,c,y,z,.24,.28,it.color, selectedItem?.id===it.id?1:.86);
+    });
+
+    // selected frequency plane/marker
+    const mx=clamp(xFromF(selectedF),-10,10);
+    addBox(drawList,{type:'marker',data:null},mx-.035,mx+.035,-2.2,0,7.4,3.3,'#ffffff',.18);
+
+    drawList.sort((a,b)=>a.depth-b.depth);
+    for(const f of drawList){
+      const pts=f.pts.map(p=>project(p,W,H));
+      ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();
+      ctx.fillStyle=f.fill;ctx.fill();ctx.strokeStyle=f.stroke;ctx.lineWidth=.65;ctx.stroke();
+    }
+
+    // axis ticks and exponent labels
+    ctx.font='11px system-ui';ctx.fillStyle='#9bb6ca';ctx.strokeStyle='rgba(170,210,240,.34)';ctx.lineWidth=1;
+    const expStart=Math.ceil(viewLo), expEnd=Math.floor(viewHi);
+    for(let e=expStart;e<=expEnd;e++){
+      const x=xFromLog(e); if(x<-10||x>10)continue;
+      const p=project({x,y:1.82,z:-.4},W,H), q=project({x,y:1.54,z:-.4},W,H);
+      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+      if((viewHi-viewLo)<=10 || e%2===0){ctx.textAlign='center';ctx.fillText('10'+superscript(e)+' Hz',p.x,p.y-5)}
+    }
+
+    // category lane labels + category hit regions
+    const categoryMeta={
+      guided:{name:'Guided media',desc:'Electrical signals guided through solid conductors such as twisted-pair or coaxial cable. The shown frequency span is derived from the representative guided-media examples in this explorer.'},
+      wireless:{name:'Wireless services',desc:'Electromagnetic waves propagating through free space. The shown range covers the representative wireless services currently included in this explorer.'},
+      optical:{name:'Optical fiber',desc:'Light guided through optical fiber. Telecom fiber commonly uses near-infrared wavelength windows rather than radio-frequency allocations.'}
+    };
+    const laneLabels=[['GUIDED MEDIA','guided',lanes.guided,-.95,'#55d09b'],['WIRELESS SERVICES','wireless',lanes.wireless,0,'#5aa9ff'],['OPTICAL FIBER','optical',lanes.optical,.95,'#ff8a4c']];
+    ctx.textAlign='left';ctx.font='700 11px system-ui';
+    laneLabels.forEach(([t,cat,y,z,col])=>{
+      const p=project({x:-10.45,y:y+.05,z},W,H);ctx.fillStyle=col;ctx.fillText(t,p.x,p.y);
+      const catItems=visibleItems.filter(it=>it.cat===cat);
+      if(catItems.length){
+        const lo=Math.min(...catItems.map(it=>it.lo)),hi=Math.max(...catItems.map(it=>it.hi));
+        const width=ctx.measureText(t).width;
+        objectsForHit.push({type:'category',data:{cat,name:categoryMeta[cat].name,desc:categoryMeta[cat].desc,lo,hi},screen:{minX:p.x-5,maxX:p.x+width+8,minY:p.y-14,maxY:p.y+7},center:{x:p.x+width/2,y:p.y}});
+      }
+    });
+
+    // Clickable 3D object hit regions exist even when labels are hidden.
+    const hitObjs=[];
+    if($('#showSpectrum').checked) spectrumBands.forEach(b=>hitObjs.push({type:'band',data:b,x1:clamp(xFromF(b.lo),-10,10),x2:clamp(xFromF(b.hi),-10,10),y:1.05,z:0,dy:.78,dz:.72}));
+    if($('#showITU').checked) ituBands.forEach(b=>hitObjs.push({type:'itu',data:b,x1:clamp(xFromF(b.lo),-10,10),x2:clamp(xFromF(b.hi),-10,10),y:-.35,z:-.35,dy:.58,dz:.62}));
+    const stacks={guided:0,wireless:0,optical:0};
+    visibleItems.forEach(it=>{
+      const x1=clamp(xFromF(it.lo),-10,10),x2=clamp(xFromF(it.hi),-10,10); if(x2<=-10||x1>=10)return;
+      const k=stacks[it.cat]++; hitObjs.push({type:'item',data:it,x1,x2,y:lanes[it.cat]-(k%3)*.38,z:zcat[it.cat]+Math.floor(k/3)*.28,dy:.24,dz:.28});
+    });
+    hitObjs.forEach(o=>{
+      const pc=project({x:(o.x1+o.x2)/2,y:o.y+.19,z:o.z+.18},W,H);
+      const bounds=screenBoundsForBox(o.x1,o.x2,o.y,o.z,o.dy,o.dz,W,H);
+      objectsForHit.push({...o,screen:bounds,center:pc});
+      if(!$('#showLabels').checked)return;
+      const p1=project({x:o.x1,y:o.y,z:o.z},W,H),p2=project({x:o.x2,y:o.y,z:o.z},W,H);
+      const width=Math.abs(p2.x-p1.x); let text=o.data.name;
+      const isItem=o.type==='item';
+      if(width>46 || !isItem){
+        ctx.font=(isItem?'600 10px':'700 11px')+' system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+        const maxW=Math.max(28,width-6); if(ctx.measureText(text).width>maxW && isItem) text=shortName(text);
+        if(ctx.measureText(text).width<=maxW || !isItem){ctx.fillStyle='#f2f8fd';ctx.fillText(text,pc.x,pc.y)}
+      }
+    });
+
+    // marker label
+    const mp=project({x:mx,y:2.0,z:.55},W,H);
+    ctx.font='800 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#56d6ff';ctx.shadowBlur=10;ctx.fillText(bestFreq(selectedF),mp.x,mp.y);ctx.shadowBlur=0;
+
+    ctx.restore();
+    requestAnimationFrame(drawScene);
+  }
+
+  function superscript(n){const map={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};return String(n).split('').map(c=>map[c]||c).join('')}
+  function shortName(s){return s.replace(' broadcast','').replace(' communication','').replace('Terrestrial ','').replace(' — broadband example','').replace(' — DSL example','')}
+
+  function rangesOverlap(aLo,aHi,bLo,bHi){return Math.max(aLo,bLo)<=Math.min(aHi,bHi)}
+  function appendTechnologyCard(box,it){
+    const d=document.createElement('div');
+    d.className='match';
+    d.innerHTML=`<div class="name">${it.name}</div><div class="meta">${catNames[it.cat]} · ${bestFreq(it.lo)}–${bestFreq(it.hi)}</div>`;
+    d.onclick=()=>{activeSpectrumBand=null;selectItem(it);setFrequency(Math.sqrt(it.lo*it.hi));zoomToRange(it.lo,it.hi,it.name)};
+    box.appendChild(d);
+  }
+  function renderSpectrumMatches(band){
+    const box=$('#matchList'); box.innerHTML='';
+    $('#matchHeading').textContent='Technologies in '+band.name;
+    const matches=items.filter(it=>rangesOverlap(it.lo,it.hi,band.lo,band.hi));
+    if(matches.length){
+      const note=document.createElement('div');
+      note.className='scopeNote';
+      note.textContent=`Showing every communication service and transmission medium represented in this explorer whose modeled frequency range overlaps ${band.name} (${bestFreq(band.lo)}–${bestFreq(band.hi)}).`;
+      box.appendChild(note);
+      matches.forEach(it=>appendTechnologyCard(box,it));
+      return;
+    }
+    const profile=nonCommunicationUses[band.id];
+    if(profile){
+      const note=document.createElement('div');note.className='scopeNote noncomm';note.textContent=profile.note;box.appendChild(note);
+      profile.uses.forEach(use=>{
+        const d=document.createElement('div');d.className='match use';
+        d.innerHTML=`<div class="name">${use.name}</div><div class="meta">${use.meta}</div><div class="detailText" style="margin-top:6px">${use.detail}</div><span class="usageTag">Non-communication use</span>`;
+        box.appendChild(d);
+      });
+    }else{
+      box.innerHTML='<div class="match none">No communication technology is currently modeled for this electromagnetic region.</div>';
+    }
+  }
+  function updateUI(){
+    const lam=C/selectedF, reg=regionFor(selectedF), itu=ituFor(selectedF);
+    $('#freqBig').textContent=bestFreq(selectedF); $('#lambdaBig').textContent='Physical distance of one cycle (wavelength λ): '+bestLength(lam);
+    $('#regionVal').textContent=reg.name; $('#ituVal').textContent=itu?itu.id:'Outside ITU radio bands';
+    $('#freqMetric').textContent=bestFreq(selectedF); $('#lambdaMetric').textContent=bestLength(lam);
+    $('#freqSlider').value=logF(selectedF);
+    if(activeSpectrumBand){
+      renderSpectrumMatches(activeSpectrumBand);
+    }else{
+      $('#matchHeading').textContent='Active at this frequency';
+      const matches=items.filter(it=>isShown(it)&&selectedF>=it.lo&&selectedF<=it.hi);
+      const box=$('#matchList'); box.innerHTML='';
+      if(!matches.length){box.innerHTML='<div class="match none">No representative service or medium in the current dataset exactly spans this frequency.</div>'}
+      else matches.forEach(it=>appendTechnologyCard(box,it));
+    }
+    drawWave();
+    updateWavelengthVisual(lam);
+  }
+  function selectItem(it){
+    selectedItem=it;
+    $('#detailCard').innerHTML=`<div class="detailTitle">${it.name}</div><div><span class="badge">${it.cat==='wireless'?'Wireless':it.cat==='guided'?'Guided':'Optical'}</span><span class="badge">${it.kind}</span></div><div class="detailText"><strong>${bestFreq(it.lo)} – ${bestFreq(it.hi)}</strong><br>${it.detail}</div>`;
+  }
+  function selectRangeObject(type,d){
+    selectedItem=null;
+    const loW=bestLength(C/d.hi), hiW=bestLength(C/d.lo);
+    if(type==='band'){
+      $('#detailCard').innerHTML=`<div class="detailTitle">${d.name}</div><div><span class="badge">Electromagnetic region</span></div><div class="detailText"><strong>${bestFreq(d.lo)} – ${bestFreq(d.hi)}</strong><br>Approximate wavelength range: ${loW} – ${hiW}. Electromagnetic-region boundaries are conventional and can vary slightly between references.</div>`;
+    }else if(type==='itu'){
+      $('#detailCard').innerHTML=`<div class="detailTitle">${d.name}</div><div><span class="badge">ITU radio band</span></div><div class="detailText"><strong>${d.desc}</strong><br>Approximate wavelength range: ${loW} – ${hiW}.</div>`;
+    }else if(type==='category'){
+      $('#detailCard').innerHTML=`<div class="detailTitle">${d.name}</div><div><span class="badge">Media category</span></div><div class="detailText"><strong>${bestFreq(d.lo)} – ${bestFreq(d.hi)}</strong><br>${d.desc}</div>`;
+    }
+  }
+  function setFrequency(f,syncInputs=true,preserveSpectrum=false){if(!preserveSpectrum)activeSpectrumBand=null;selectedF=clamp(f,1e3,1e24);if(syncInputs){const u=$('#freqUnit').value,m=unitMult[u];$('#freqText').value=trimNum(selectedF/m)}updateUI()}
+  function trimNum(v){if(v>=100)return v.toFixed(0);if(v>=10)return v.toFixed(2).replace(/0+$/,'').replace(/\.$/,'');return v.toPrecision(5).replace(/0+$/,'').replace(/\.$/,'')}
+  function parseFreq(){const v=Number($('#freqText').value.replace(/,/g,''));if(Number.isFinite(v)&&v>0)setFrequency(v*unitMult[$('#freqUnit').value],false)}
+
+  function drawWave(){
+    const r=waveCanvas.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);waveCanvas.width=Math.round(r.width*dpr);waveCanvas.height=Math.round(r.height*dpr);wctx.setTransform(dpr,0,0,dpr,0,0);
+    const W=r.width,H=r.height;wctx.clearRect(0,0,W,H);wctx.strokeStyle='rgba(86,214,255,.18)';wctx.lineWidth=1;wctx.beginPath();wctx.moveTo(0,H/2);wctx.lineTo(W,H/2);wctx.stroke();
+    const cycles=clamp(2+(logF(selectedF)-3)*.36,2,9);wctx.strokeStyle='#56d6ff';wctx.lineWidth=2;wctx.beginPath();for(let x=0;x<=W;x++){const y=H/2+Math.sin(x/W*Math.PI*2*cycles)*H*.24;(x===0?wctx.moveTo(x,y):wctx.lineTo(x,y))}wctx.stroke();
+    wctx.fillStyle='#9eb4c8';wctx.font='11px system-ui';wctx.fillText('illustrative waveform',10,16);
+  }
+  function updateWavelengthVisual(lam){
+    const minLog=-16, maxLog=6;
+    const pct=clamp((Math.log10(lam)-minLog)/(maxLog-minLog),0,1);
+    const width=18 + pct*72;
+    $('#lambdaArrow').style.width=width+'%';
+    $('#lambdaLabel').textContent='λ = '+bestLength(lam)+' · distance between equivalent points of the wave (for example, crest to crest).';
+  }
+
+  function markViewButton(id){
+    document.querySelectorAll('#fullView,#telecomView,#focusView').forEach(b=>b.classList.remove('active'));
+    if(id)$('#'+id).classList.add('active');
+  }
+  function setView(mode){
+    if(mode==='full'){targetViewLo=3;targetViewHi=24;markViewButton('fullView');$('#zoomChip').textContent='View: full spectrum'}
+    else if(mode==='telecom'){targetViewLo=4;targetViewHi=15.7;markViewButton('telecomView');$('#zoomChip').textContent='View: telecom range'}
+    else{const l=logF(selectedF);targetViewLo=clamp(l-2,3,20);targetViewHi=clamp(l+2,7,24);if(targetViewHi-targetViewLo<4)targetViewHi=targetViewLo+4;markViewButton('focusView');$('#zoomChip').textContent='View: selected frequency'}
+  }
+  function zoomToRange(lo,hi,label){
+    let a=clamp(logF(lo),3,24),b=clamp(logF(hi),3,24);if(b<a){const t=a;a=b;b=t}
+    const center=(a+b)/2;
+    const rawSpan=Math.max(.02,b-a);
+    const span=Math.max(.72,rawSpan*1.30);
+    let left=center-span/2,right=center+span/2;
+    if(left<3){right+=3-left;left=3}
+    if(right>24){left-=right-24;right=24}
+    targetViewLo=clamp(left,3,24);targetViewHi=clamp(right,3,24);
+    if(targetViewHi-targetViewLo<.72){targetViewLo=clamp(center-.36,3,23.28);targetViewHi=targetViewLo+.72}
+    markViewButton('focusView');
+    $('#zoomChip').textContent='Zoom: '+label;
+  }
+  function activateObject(o){
+    if(!o||!o.data)return;
+    const d=o.data;
+    activeSpectrumBand=o.type==='band'?d:null;
+    if(o.type==='item')selectItem(d);else selectRangeObject(o.type,d);
+    const center=Math.sqrt(d.lo*d.hi);
+    setFrequency(center,true,o.type==='band');
+    zoomToRange(d.lo,d.hi,d.name);
+  }
+
+  $('#freqSlider').addEventListener('input',e=>{setFrequency(10**Number(e.target.value));});
+  $('#freqText').addEventListener('change',parseFreq);$('#freqText').addEventListener('keydown',e=>{if(e.key==='Enter')parseFreq()});
+  $('#freqUnit').addEventListener('change',()=>{const m=unitMult[$('#freqUnit').value];$('#freqText').value=trimNum(selectedF/m)});
+  document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>setFrequency(Number(b.dataset.f)));
+  $('#fullView').onclick=()=>setView('full');$('#telecomView').onclick=()=>setView('telecom');$('#focusView').onclick=()=>setView('focus');
+  $('#resetView').onclick=()=>{yaw=-.34;pitch=-.44;zoom=1};
+  $('#detailsToggle').onclick=()=>$('#rightPanel').classList.toggle('open');
+  ['showSpectrum','showITU','showGuided','showWireless','showOptical','showLabels'].forEach(id=>$('#'+id).addEventListener('change',()=>{labelsEnabled=$('#showLabels').checked;updateUI()}));
+
+  canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,pitch};canvas.classList.add('dragging')});
+  canvas.addEventListener('pointermove',e=>{
+    const rect=canvas.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;
+    if(drag){yaw=drag.yaw+(e.clientX-drag.x)*.006;pitch=clamp(drag.pitch+(e.clientY-drag.y)*.006,-1.18,.55);return}
+    hoverObj=hitAt(e.clientX,e.clientY);
+    if(hoverObj){
+      const d=hoverObj.data;tooltip.style.display='block';tooltip.style.left=Math.min(rect.width-270,mx+14)+'px';tooltip.style.top=Math.min(rect.height-90,my+14)+'px';
+      const range=d.lo&&d.hi?bestFreq(d.lo)+' – '+bestFreq(d.hi):'';
+      const lambdaRange=d.lo&&d.hi?('λ ≈ '+bestLength(C/d.hi)+' – '+bestLength(C/d.lo)):'';
+      tooltip.innerHTML=`<strong>${d.name}</strong><br>${hoverObj.type==='itu'?(d.desc||range):range}${lambdaRange?'<br>'+lambdaRange:''}<br><span style="color:#9eb4c8">Click to zoom</span>`;
+      $('#hoverChip').textContent=d.name+' · click to zoom';canvas.style.cursor='pointer';
+    }else{tooltip.style.display='none';$('#hoverChip').textContent='Click a band, medium, or service to zoom';canvas.style.cursor='grab'}
+  });
+  canvas.addEventListener('pointerup',e=>{
+    const moved=drag?Math.hypot(e.clientX-drag.x,e.clientY-drag.y):999;
+    drag=null;canvas.classList.remove('dragging');
+    if(moved<6){const hit=hitAt(e.clientX,e.clientY);if(hit)activateObject(hit)}
+  });
+  canvas.addEventListener('pointercancel',()=>{drag=null;canvas.classList.remove('dragging')});
+  canvas.addEventListener('mouseleave',()=>{if(!drag){hoverObj=null;tooltip.style.display='none';$('#hoverChip').textContent='Click a band, medium, or service to zoom'}});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.55,2.4)},{passive:false});
+
+  function bestTime(s){
+    const a=Math.abs(s);
+    if(a>=1)return (s>=10?s.toFixed(1):s.toFixed(3))+' s';
+    if(a>=1e-3)return (s*1e3).toFixed(a>=1e-2?2:3)+' ms';
+    if(a>=1e-6)return (s*1e6).toFixed(a>=1e-5?2:3)+' µs';
+    if(a>=1e-9)return (s*1e9).toFixed(a>=1e-8?2:3)+' ns';
+    if(a>=1e-12)return (s*1e12).toFixed(2)+' ps';
+    return s.toExponential(2)+' s';
+  }
+  function formatCount(v){
+    if(v>=1e9)return (v/1e9).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+' billion';
+    if(v>=1e6)return (v/1e6).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+' million';
+    if(v>=1e3)return Math.round(v).toLocaleString();
+    if(v>=10)return v.toFixed(1);
+    return v.toFixed(3).replace(/0+$/,'').replace(/\.$/,'');
+  }
+  function getDurationSeconds(){
+    let v=Number($('#durationValue').value.replace(/,/g,''));
+    if(!Number.isFinite(v)||v<=0){v=1;$('#durationValue').value='1'}
+    v=clamp(v,1e-9,1e6);
+    const u=$('#durationUnit').value;
+    return v*(u==='s'?1:u==='ms'?1e-3:1e-6);
+  }
+  function syncWaveInputs(){
+    const u=$('#waveFreqUnit').value,m=unitMult[u];
+    $('#waveFreqText').value=trimNum(waveF/m);
+  }
+  function setWaveFrequency(f, sync=true){
+    waveF=clamp(f,1e3,3e15);
+    $('#waveFreqSlider').value=logF(waveF);
+    if(sync)syncWaveInputs();
+    updateWaveExplorerUI();
+  }
+  function parseWaveFrequency(){
+    const v=Number($('#waveFreqText').value.replace(/,/g,''));
+    if(Number.isFinite(v)&&v>0)setWaveFrequency(v*unitMult[$('#waveFreqUnit').value],false);
+    else syncWaveInputs();
+  }
+  function updateWaveExplorerUI(){
+    const lam=C/waveF,T=1/waveF;
+    $('#waveFreqBig').textContent=bestFreq(waveF);
+    $('#waveLambdaBig').textContent='λ = '+bestLength(lam);
+    $('#waveMetricF').textContent=bestFreq(waveF);
+    $('#waveMetricL').textContent=bestLength(lam);
+    $('#waveMetricT').textContent=bestTime(T);
+    $('#waveLambdaChip').textContent='λ = '+bestLength(lam);
+    $('#periodCaption').textContent='Period T = '+bestTime(T);
+    const span=getWaveSpatialSpan(lam);
+    $('#waveSpaceChip').textContent='Spatial view: '+bestLength(span)+' window ('+trimNum(span/lam)+' λ visible)';
+    $('#waveInterpretation').innerHTML='<strong>At '+bestFreq(waveF)+':</strong> the wave pattern repeats every '+bestLength(lam)+' in space. A point '+bestLength(lam/2)+' farther along is half a cycle away. In the current spatial view, one wavelength occupies '+trimNum(100*lam/span)+'% of the displayed distance.';
+    const d=getDurationSeconds(), extent=C*d, cycles=waveF*d;
+    $('#durationResult').textContent='A '+bestTime(d)+' transmission extends about '+bestLength(extent)+' in free space and contains about '+formatCount(cycles)+' cycles at '+bestFreq(waveF)+'.';
+    drawWaveTime();
+    drawWave3D(performance.now());
+  }
+  function projectWavePoint(x,y,z,W,H){
+    const cy=Math.cos(waveYaw),sy=Math.sin(waveYaw),cp=Math.cos(wavePitch),sp=Math.sin(wavePitch);
+    const x1=cy*x+sy*z,z1=-sy*x+cy*z;
+    const y2=cp*y-sp*z1,z2=sp*y+cp*z1;
+    const cam=18,den=cam-z2,s=Math.min(W,H)*0.72/den;
+    return {x:W/2+x1*s,y:H/2-y2*s,z:z2};
+  }
+  function drawArrowHead(ctx,a,b,size,color){
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-ux*size-uy*size*.55,b.y-uy*size+ux*size*.55);ctx.lineTo(b.x-ux*size+uy*size*.55,b.y-uy*size-ux*size*.55);ctx.closePath();ctx.fill();
+  }
+  function getWaveSpatialSpan(lam){
+    const refLam=1.999;
+    let span=6*Math.sqrt(lam/refLam);
+    span=clamp(span,0.25,24);
+    span=Math.max(span,lam*1.35);
+    return span;
+  }
+  function getWaveTimeSpan(T){
+    const refT=1/150e6;
+    let span=20e-9*Math.sqrt(T/refT);
+    span=clamp(span,2e-12,8e-6);
+    span=Math.max(span,T*1.35);
+    return span;
+  }
+  function drawWave3D(now){
+    if(!wave3DCanvas)return;
+    const rect=wave3DCanvas.getBoundingClientRect(); if(rect.width<10||rect.height<10)return;
+    const dpr=Math.min(2,devicePixelRatio||1);
+    if(wave3DCanvas.width!==Math.round(rect.width*dpr)||wave3DCanvas.height!==Math.round(rect.height*dpr)){wave3DCanvas.width=Math.round(rect.width*dpr);wave3DCanvas.height=Math.round(rect.height*dpr)}
+    wave3Dctx.setTransform(dpr,0,0,dpr,0,0);const W=rect.width,H=rect.height;wave3Dctx.clearRect(0,0,W,H);
+    const dt=Math.min(.05,(now-lastWaveFrame)/1000);lastWaveFrame=now;if($('#waveAnimate').checked)wavePhase=(wavePhase+dt*2.2)%(Math.PI*2);
+
+    const lam=C/waveF;
+    const span=getWaveSpatialSpan(lam);
+    const xMin=-span/2, xMax=span/2;
+    const sceneLeft=-6, sceneRight=6;
+    const amp=2.15;
+    const minBracketPx=18;
+    const mapX=physX=>sceneLeft + ((physX-xMin)/span)*(sceneRight-sceneLeft);
+    const phaseAt=x=>2*Math.PI*(x/lam)-wavePhase;
+    const samples=Math.max(420, Math.min(2600, Math.round(W*1.8)));
+
+    // guide grid
+    wave3Dctx.lineWidth=1;wave3Dctx.strokeStyle='rgba(120,170,205,.12)';
+    for(let i=0;i<=6;i++){
+      const phys=xMin + span*i/6;
+      const x=mapX(phys),a=projectWavePoint(x,-2.7,-2.7,W,H),b=projectWavePoint(x,2.7,2.7,W,H);wave3Dctx.beginPath();wave3Dctx.moveTo(a.x,a.y);wave3Dctx.lineTo(b.x,b.y);wave3Dctx.stroke();
+    }
+    // propagation axis
+    const aa=projectWavePoint(sceneLeft,0,0,W,H),ab=projectWavePoint(sceneRight+.65,0,0,W,H);wave3Dctx.strokeStyle='rgba(230,245,255,.55)';wave3Dctx.lineWidth=1.4;wave3Dctx.beginPath();wave3Dctx.moveTo(aa.x,aa.y);wave3Dctx.lineTo(ab.x,ab.y);wave3Dctx.stroke();drawArrowHead(wave3Dctx,aa,ab,9,'rgba(230,245,255,.75)');
+    wave3Dctx.fillStyle='#dbeaf5';wave3Dctx.font='600 11px system-ui';wave3Dctx.fillText('propagation',ab.x-70,ab.y-10);
+
+    const ptsE=[],ptsB=[];
+    for(let i=0;i<=samples;i++){
+      const t=i/samples, phys=xMin+span*t, x=mapX(phys), s=Math.sin(phaseAt(phys));
+      ptsE.push(projectWavePoint(x,amp*s,0,W,H));
+      ptsB.push(projectWavePoint(x,0,amp*.78*s,W,H));
+    }
+    wave3Dctx.strokeStyle='#56d6ff';wave3Dctx.lineWidth=2.6;wave3Dctx.beginPath();ptsE.forEach((p,i)=>i?wave3Dctx.lineTo(p.x,p.y):wave3Dctx.moveTo(p.x,p.y));wave3Dctx.stroke();
+    if($('#waveShowB').checked){wave3Dctx.strokeStyle='#ff8a7a';wave3Dctx.lineWidth=2.2;wave3Dctx.beginPath();ptsB.forEach((p,i)=>i?wave3Dctx.lineTo(p.x,p.y):wave3Dctx.moveTo(p.x,p.y));wave3Dctx.stroke()}
+
+    // λ bracket: one full spatial cycle, tied to the actual wavelength.
+    let xaPhys=xMin + span*0.10;
+    let xbPhys=xaPhys + lam;
+    if(xbPhys > xMax - span*0.06){ xbPhys = xMax - span*0.06; xaPhys = xbPhys - lam; }
+    if(xaPhys < xMin + span*0.04){ xaPhys = xMin + span*0.04; xbPhys = xaPhys + lam; }
+    let ba=projectWavePoint(mapX(xaPhys),-2.95,0,W,H),bb=projectWavePoint(mapX(xbPhys),-2.95,0,W,H);
+    let dx=bb.x-ba.x, dy=bb.y-ba.y, dist=Math.hypot(dx,dy)||1;
+    if(dist<minBracketPx){
+      const ux=dx/dist, uy=dy/dist, extra=(minBracketPx-dist)/2;
+      ba={x:ba.x-ux*extra,y:ba.y-uy*extra};
+      bb={x:bb.x+ux*extra,y:bb.y+uy*extra};
+    }
+    wave3Dctx.strokeStyle='#ffd166';wave3Dctx.fillStyle='#ffd166';wave3Dctx.lineWidth=2;wave3Dctx.beginPath();wave3Dctx.moveTo(ba.x,ba.y);wave3Dctx.lineTo(bb.x,bb.y);wave3Dctx.stroke();
+    const tick=8;[ba,bb].forEach(p=>{wave3Dctx.beginPath();wave3Dctx.moveTo(p.x,p.y-tick);wave3Dctx.lineTo(p.x,p.y+tick);wave3Dctx.stroke()});
+    wave3Dctx.font='800 12px system-ui';wave3Dctx.textAlign='center';wave3Dctx.fillText('λ = '+bestLength(lam),(ba.x+bb.x)/2,(ba.y+bb.y)/2-9);
+
+    // distance labels for the current physical view window
+    wave3Dctx.font='10px system-ui';wave3Dctx.fillStyle='#8fa9bd';
+    [0,.25,.5,.75,1].forEach((ratio)=>{
+      const phys=xMin + span*ratio; const p=projectWavePoint(mapX(phys),-.18,0,W,H);
+      wave3Dctx.fillText(bestLength(phys-xMin),p.x,p.y+18);
+    });
+  }
+  function drawWaveTime(){
+    if(!waveTimeCanvas)return;const r=waveTimeCanvas.getBoundingClientRect();if(r.width<10)return;const dpr=Math.min(2,devicePixelRatio||1);waveTimeCanvas.width=Math.round(r.width*dpr);waveTimeCanvas.height=Math.round(r.height*dpr);waveTimectx.setTransform(dpr,0,0,dpr,0,0);const W=r.width,H=r.height;waveTimectx.clearRect(0,0,W,H);
+    const T=1/waveF;
+    const span=getWaveTimeSpan(T);
+    const pad=34;
+    const samples=Math.max(420,Math.min(2200,Math.round(W*1.8)));
+    const mapT=t=>pad+(W-pad-12)*(t/span);
+
+    waveTimectx.strokeStyle='rgba(150,195,225,.22)';waveTimectx.lineWidth=1;waveTimectx.beginPath();waveTimectx.moveTo(pad,H/2);waveTimectx.lineTo(W-8,H/2);waveTimectx.stroke();
+    [0,.25,.5,.75,1].forEach(ratio=>{
+      const t=span*ratio, x=mapT(t);waveTimectx.beginPath();waveTimectx.moveTo(x,H/2-5);waveTimectx.lineTo(x,H/2+5);waveTimectx.stroke();waveTimectx.fillStyle='#8fa9bd';waveTimectx.font='10px system-ui';waveTimectx.textAlign='center';waveTimectx.fillText(bestTime(t),x,H-9);
+    });
+
+    waveTimectx.strokeStyle='#56d6ff';waveTimectx.lineWidth=2.2;waveTimectx.beginPath();
+    for(let i=0;i<=samples;i++){
+      const ratio=i/samples, t=span*ratio, x=mapT(t), y=H/2-Math.sin(2*Math.PI*(t/T)-wavePhase)*H*.28;
+      i?waveTimectx.lineTo(x,y):waveTimectx.moveTo(x,y);
+    }
+    waveTimectx.stroke();
+
+    // period bracket showing one temporal cycle.
+    let ta=span*0.10, tb=ta+T;
+    if(tb > span*0.94){ tb = span*0.94; ta = Math.max(0, tb-T); }
+    let xa=mapT(ta), xb=mapT(tb);
+    if(xb-xa<16){ const extra=(16-(xb-xa))/2; xa-=extra; xb+=extra; }
+    const yb=20;
+    waveTimectx.strokeStyle='#ffd166';waveTimectx.fillStyle='#ffd166';waveTimectx.lineWidth=2;waveTimectx.beginPath();waveTimectx.moveTo(xa,yb);waveTimectx.lineTo(xb,yb);waveTimectx.stroke();
+    waveTimectx.beginPath();waveTimectx.moveTo(xa,yb-6);waveTimectx.lineTo(xa,yb+6);waveTimectx.moveTo(xb,yb-6);waveTimectx.lineTo(xb,yb+6);waveTimectx.stroke();
+    waveTimectx.font='700 11px system-ui';waveTimectx.textAlign='center';waveTimectx.fillText('T = '+bestTime(T),(xa+xb)/2,yb-8);
+
+    const xZero=mapT(0), yZero=H/2-Math.sin(-wavePhase)*H*.28;
+    waveTimectx.fillStyle='#ff8a7a';waveTimectx.beginPath();waveTimectx.arc(xZero,yZero,4,0,Math.PI*2);waveTimectx.fill();
+    waveTimectx.fillStyle='#cfe0ee';waveTimectx.textAlign='left';waveTimectx.font='600 10px system-ui';waveTimectx.fillText('amplitude at one fixed point',8,13);
+  }
+  function waveLoop(now){
+    if(activeTab==='wave'){drawWave3D(now);drawWaveTime()}
+    requestAnimationFrame(waveLoop);
+  }
+  function switchTab(tab){
+    activeTab=tab;
+    const spectrum=tab==='spectrum';
+    $('#leftPanel').style.display=spectrum?'':'none';
+    $('#stageWrap').style.display=spectrum?'':'none';
+    $('#rightPanel').style.display=spectrum?'':'none';
+    $('#waveTabPanel').hidden=spectrum;
+    $('#tabSpectrum').classList.toggle('active',spectrum);$('#tabWave').classList.toggle('active',!spectrum);
+    $('#tabSpectrum').setAttribute('aria-selected',String(spectrum));$('#tabWave').setAttribute('aria-selected',String(!spectrum));
+    if(!spectrum){setWaveFrequency(selectedF);updateWaveExplorerUI()}
+  }
+
+  function buildLegend(){
+    const entries=[['Radio waves','#4ea5ff'],['Microwaves','#55d39a'],['Infrared','#ff7e73'],['Visible','#f6d14a'],['Ultraviolet','#b68aff'],['X-rays','#68b9ff'],['Gamma rays','#b7c0ca'],['Guided media','#55d09b'],['Wireless','#5aa9ff'],['Optical fiber','#ff8a4c']];
+    $('#legend').innerHTML=entries.map(([n,c])=>`<div class="legendItem"><span class="swatch" style="background:${c}"></span>${n}</div>`).join('');
+  }
+
+  $('#tabSpectrum').addEventListener('click',()=>switchTab('spectrum'));
+  $('#tabWave').addEventListener('click',()=>switchTab('wave'));
+  $('#waveFreqSlider').addEventListener('input',e=>setWaveFrequency(10**Number(e.target.value)));
+  $('#waveFreqText').addEventListener('change',parseWaveFrequency);
+  $('#waveFreqText').addEventListener('keydown',e=>{if(e.key==='Enter')parseWaveFrequency()});
+  $('#waveFreqUnit').addEventListener('change',syncWaveInputs);
+  document.querySelectorAll('.wavePreset').forEach(b=>b.addEventListener('click',()=>setWaveFrequency(Number(b.dataset.f))));
+  $('#durationValue').addEventListener('change',updateWaveExplorerUI);$('#durationValue').addEventListener('keydown',e=>{if(e.key==='Enter')updateWaveExplorerUI()});
+  $('#durationUnit').addEventListener('change',updateWaveExplorerUI);
+  $('#waveShowB').addEventListener('change',()=>drawWave3D(performance.now()));
+  wave3DCanvas.addEventListener('pointerdown',e=>{wave3DCanvas.setPointerCapture(e.pointerId);waveDrag={x:e.clientX,y:e.clientY,yaw:waveYaw,pitch:wavePitch}});
+  wave3DCanvas.addEventListener('pointermove',e=>{if(!waveDrag)return;waveYaw=waveDrag.yaw+(e.clientX-waveDrag.x)*.006;wavePitch=clamp(waveDrag.pitch+(e.clientY-waveDrag.y)*.006,-1.1,.55)});
+  wave3DCanvas.addEventListener('pointerup',()=>{waveDrag=null});wave3DCanvas.addEventListener('pointercancel',()=>{waveDrag=null});
+
+  buildLegend(); setFrequency(2.4e9); selectItem(selectedItem); setView('full'); setWaveFrequency(150e6); requestAnimationFrame(waveLoop);
+  window.addEventListener('resize',()=>{drawWave();drawWaveTime();if(activeTab==='wave')drawWave3D(performance.now())});
+  requestAnimationFrame(drawScene);
+})();
+</script>
+</body>
+</html>

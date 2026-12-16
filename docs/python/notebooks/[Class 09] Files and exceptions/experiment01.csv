@@ -1,0 +1,12 @@
+sender;receiver;priority;subject;content
+alice@example.com;bob@example.com;High;Project Deadline;Please submit the final report by tomorrow morning.
+bob@example.com;carol@example.com;Medium;Meeting Reminder;Don’t forget our weekly meeting at 3 PM today.
+carol@example.com;david@example.com;Low;Coffee Break;Want to grab a coffee later?
+david@example.com;emma@example.com;High;System Alert;The server is down. Please check immediately.
+emma@example.com;frank@example.com;Medium;Team Lunch;Let's confirm the restaurant for Friday's lunch.
+frank@example.com;alice@example.com;Low;Weekend Plans;Are you free for hiking this weekend?
+alice@example.com;carol@example.com;High;Code Review;Please review my latest commit on GitHub.
+carol@example.com;bob@example.com;Medium;Design Feedback;Could you share your thoughts on the new layout?
+bob@example.com;emma@example.com;Low;Event Invite;You’re invited to the annual company event next week.
+emma@example.com;alice@example.com;High;Client Update;The client has approved the new proposal. Congratulations!
+manuel@wzbc.edu.cn;allstudents@wzbc.edu.cn;Low;Hello!!!;It is nice to see you, guys!!!!

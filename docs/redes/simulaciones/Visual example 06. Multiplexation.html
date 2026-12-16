@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#081322">
+<title>Multiplexing Lab | Interactive 3D Explorer</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#0e1c2e;--panel2:#10243a;--line:#26364a;--ink:#ebf4ff;--sub:#9db1c9;--dim:#68809b;--a:#40daca;--b:#ffbb62;--c:#a98fff;--d:#fa7893;--e:#66adff;--radius:15px}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}body{background:radial-gradient(ellipse at 65% 0%,#0e263b 0%,transparent 36%),var(--bg)}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #74e7ff;outline-offset:3px}button:disabled{cursor:not-allowed;opacity:.42}
+.top{height:70px;padding:0 26px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #233246;background:#081421d9;gap:12px}.brand{display:flex;align-items:center;gap:13px}.symbol{width:39px;height:39px;border-radius:11px;background:linear-gradient(135deg,#0dd4c9,#2876d9);display:grid;place-items:center;box-shadow:0 0 35px #12b5dc33;font-size:22px;font-weight:900;color:#092037}.brandname{font-size:15px;font-weight:800;letter-spacing:.04em}.brandsub{display:block;color:var(--dim);font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;margin-top:3px}.topRight{display:flex;align-items:center;gap:9px}.topTag{font-size:11px;border:1px solid #29455a;border-radius:25px;padding:7px 11px;color:#a4d7df;background:#0c2532}.helpButton{border:1px solid #304158;color:#c5d7e5;background:#102339;border-radius:9px;padding:8px 11px}
+.shell{display:grid;grid-template-columns:224px minmax(400px,1fr) 342px;min-height:calc(100vh - 70px);max-width:2200px;margin:0 auto}.sidebar{border-right:1px solid #1e3147;background:#0b1828;padding:24px 12px 20px;overflow:auto}.sideTitle{font-size:10px;font-weight:850;letter-spacing:.19em;color:#7990ac;margin:2px 10px 16px}.navbtn{width:100%;text-align:left;display:flex;align-items:center;gap:12px;background:transparent;color:#afc1d7;border:1px solid transparent;padding:12px 9px;border-radius:11px;margin-bottom:5px;transition:.15s}.navbtn:hover{background:#142a40}.navbtn.active{background:#103344;border-color:#1d747c;color:#f2ffff;box-shadow:inset 3px 0 0 #40daca}.num{display:grid;place-items:center;width:28px;height:28px;flex:none;font-weight:850;font-size:11px;color:#aac5d6;background:#1a2e43;border-radius:9px}.navbtn.active .num{background:#1a6671;color:#c8fff9}.navMain{font-size:13px;font-weight:750;line-height:1.2}.navSub{font-size:10px;color:#7890a8;line-height:1.5;margin-top:4px}.sidebarFoot{margin:23px 8px 0;padding:15px 12px;background:#111f30;border:1px solid #25364a;border-radius:12px;font-size:11px;color:#89a0ba;line-height:1.65}.miniSource{color:#8fe7dc;font-weight:800;font-size:11px}
+.center{padding:23px 22px 28px;min-width:0}.eyebrow{font-size:11px;color:#4ad9d0;font-weight:850;text-transform:uppercase;letter-spacing:.17em;margin-bottom:6px}.heading{display:flex;align-items:start;justify-content:space-between;gap:12px}.heading h1{font-size:27px;line-height:1.17;letter-spacing:-.035em;margin:0 0 8px;font-weight:850}.heading p{font-size:13px;color:#96aabd;max-width:730px;line-height:1.65;margin:0 0 17px}.modePill{white-space:nowrap;font-size:10px;font-weight:850;border:1px solid #275463;border-radius:6px;padding:7px 8px;background:#113342;color:#86eee6;margin-top:3px}
+.viewport{position:relative;height:clamp(380px,53vh,650px);min-height:360px;border:1px solid #29415b;border-radius:17px;overflow:hidden;background:linear-gradient(160deg,#081a2c 0%,#0b2033 46%,#081522 100%);box-shadow:0 16px 35px #0004}.viewport canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}.viewport canvas:active{cursor:grabbing}.viewTop{pointer-events:none;position:absolute;left:18px;top:15px;display:flex;gap:8px;align-items:center}.badge{font-size:10px;font-weight:800;letter-spacing:.08em;border:1px solid #31717b;background:#0b353bda;border-radius:20px;padding:7px 10px;color:#b9fff6}.mutedBadge{background:#091e2cce;color:#b5c7d8;border-color:#35536c}.viewHelp{position:absolute;top:15px;right:17px;color:#a8bfd6;font-size:11px;background:#071622c4;border:1px solid #2b4152;padding:8px 10px;border-radius:9px;pointer-events:none}.legend{position:absolute;left:17px;bottom:16px;display:flex;gap:7px;flex-wrap:wrap;pointer-events:none;max-width:80%}.legendItem{display:flex;align-items:center;gap:6px;border:1px solid #2a4358;background:#071724d9;color:#b4c5d7;font-size:10px;padding:6px 9px;border-radius:7px}.legendDot{width:9px;height:9px;border-radius:2px}.viewButtons{position:absolute;right:15px;bottom:14px;display:flex;gap:7px}.iconButton{border:1px solid #3b566d;background:#10283de8;color:#e8f5fc;min-width:36px;height:35px;border-radius:8px;font-size:14px;display:grid;place-items:center}.iconButton:hover{background:#1b3f51}.tooltip{display:none;position:absolute;max-width:260px;z-index:4;border:1px solid #4a7482;border-radius:8px;background:#071621f5;color:#e5f9ff;font-size:11px;line-height:1.55;padding:8px 10px;pointer-events:none;box-shadow:0 8px 30px #0009}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.metric{border:1px solid #26384d;border-radius:12px;background:#0d2032;padding:13px 15px;min-width:0}.metricLbl{color:#7f99b1;text-transform:uppercase;letter-spacing:.09em;font-size:10px;font-weight:750}.metricVal{font-weight:850;font-size:21px;color:#eefaff;margin-top:4px;letter-spacing:-.03em;overflow-wrap:anywhere}.metricHelp{color:#8ca6be;font-size:11px;margin-top:3px;line-height:1.4}
+.experiment{margin-top:12px;border:1px solid #283d54;border-radius:13px;background:#0e2032;padding:15px 17px}.expTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}.expTitle{font-size:13px;font-weight:800}.expHint{color:#7b94ab;font-size:11px}.controls{display:flex;align-items:flex-end;gap:13px;flex-wrap:wrap}.group{min-width:116px;flex:1}.group.wide{min-width:185px;flex:2}.groupLabel{font-size:11px;font-weight:700;color:#acbfd4;display:block;margin-bottom:7px}.groupHelp{font-size:10px;color:#728ea5;line-height:1.4;margin-top:5px}.rangeLine{display:flex;gap:8px;align-items:center}.rangeLine span{font-size:12px;white-space:nowrap;color:#a9f6e7;font-weight:850;min-width:34px;text-align:right}input[type=range]{appearance:none;-webkit-appearance:none;min-width:60px;width:100%;height:5px;border-radius:20px;background:#2b435a;accent-color:#39d5c8}input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:#49e0d3;box-shadow:0 0 0 4px #24a6a71e;border:2px solid #d7fffa}.choices{display:flex;gap:6px;flex-wrap:wrap}.choice{border:1px solid #345068;border-radius:7px;padding:7px 10px;background:#102b40;color:#a9bbcb;font-size:11px;font-weight:750}.choice.active{background:#1b5960;color:#edffff;border-color:#44bdba}.choice:hover{border-color:#68c5ce}.trafficWrap{width:100%;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}.trafficTable{border-collapse:separate;border-spacing:4px}.trafficTable th{font-size:10px;color:#93acc4;font-weight:700;text-align:center;padding:0 5px}.trafficCell{width:36px;height:32px;border:1px solid #375265;border-radius:5px;background:#152a3d;color:#d6e4f5;font-size:12px;font-weight:850}.trafficCell:hover{border-color:#50ddd1}.trafficCell.off{color:#496780;background:#0a1d2c}.trafficLegend{font-size:11px;line-height:1.7;color:#9fb5c6;max-width:250px}.switchLine{display:flex;gap:8px;align-items:center;padding:6px 0}.switchLine input{width:16px;height:16px;accent-color:#44d6c7}
+.right{border-left:1px solid #23364a;background:#0c1928;overflow:auto;padding:23px 22px 28px}.rightHeading{font-size:10px;color:#5adfd2;font-weight:850;text-transform:uppercase;letter-spacing:.18em;margin:0 0 12px}.theoryLead{font-size:17px;line-height:1.45;font-weight:800;letter-spacing:-.015em;margin-bottom:12px}.theoryText{font-size:12px;color:#a8bbce;line-height:1.78}.theoryText p{margin:0 0 11px}.theoryText strong{color:#e3f4ff}.divider{height:1px;background:#283a4e;margin:20px 0}.stepTop{display:flex;justify-content:space-between;align-items:center}.stepNum{font-size:10px;color:#89a7b9;font-weight:800}.stepTitle{font-size:14px;font-weight:850;margin:10px 0 7px}.stepText{font-size:12px;line-height:1.7;color:#a9bdce;min-height:63px}.stepBtns{display:flex;gap:8px;margin-top:12px}.smallBtn{border:1px solid #36536b;color:#d4e4ef;background:#13334b;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:800;flex:1}.smallBtn.primary{background:#176760;border-color:#2abbab;color:#ebfffc}.smallBtn:hover:not(:disabled){filter:brightness(1.18)}.note{border-left:3px solid #cf9c48;background:#34291b52;padding:11px 12px;font-size:11px;color:#cfbc9e;line-height:1.65;border-radius:0 7px 7px 0;margin-top:18px}.note strong{color:#f0d49b}.quizQ{font-size:12px;line-height:1.55;font-weight:800;margin:9px 0}.quizChoices{display:grid;gap:7px}.quizOption{text-align:left;background:#10283b;color:#bfcfe0;border:1px solid #30475c;border-radius:7px;font-size:11px;padding:10px 11px;line-height:1.35}.quizOption:hover{border-color:#4ac6c8}.quizOption.correct{background:#16463f;border-color:#31caa6;color:#ddfff0}.quizOption.wrong{background:#4a2638;border-color:#db7897;color:#ffe1e7}.quizFeedback{font-size:11px;color:#95cfc7;line-height:1.5;min-height:18px;margin-top:10px}.source{font-size:10px;color:#728ca4;line-height:1.65;margin-top:15px}.source strong{color:#b6d0e0}.callout{font-size:11px;color:#94acbf;line-height:1.6;margin-top:12px}.kbd{font-size:10px;background:#1a3044;border:1px solid #314c60;border-radius:4px;padding:1px 4px;color:#d9e6f0}
+.modal{position:fixed;inset:0;z-index:20;background:#050a12bd;display:none;align-items:center;justify-content:center;padding:15px}.modal.show{display:flex}.modalInner{max-width:560px;padding:27px;border-radius:16px;background:#122539;border:1px solid #31526b;box-shadow:0 24px 80px #0009}.modalInner h2{margin:0 0 9px;font-size:20px}.modalInner p,.modalInner li{color:#b4c7da;font-size:13px;line-height:1.8}.modalInner ul{padding-left:19px}.modalInner button{margin-top:12px}
+@media(max-width:1250px){.shell{grid-template-columns:184px minmax(360px,1fr) 300px}.center{padding:22px 15px}.right{padding:22px 15px}.heading h1{font-size:24px}.navbtn{gap:8px;padding:10px 7px}.num{width:24px;height:24px}.navMain{font-size:12px}}
+@media(max-width:1060px){.shell{grid-template-columns:172px minmax(0,1fr)}.right{grid-column:2;border-left:0;border-top:1px solid #22394a;display:grid;grid-template-columns:1fr 1fr;gap:0 25px}.right>.divider{display:none}.right section{margin-bottom:20px}.viewport{height:54vh}}
+@media(max-width:690px){.top{padding:0 13px}.topTag{display:none}.shell{display:block}.sidebar{display:flex;overflow-x:auto;gap:4px;padding:10px;border-bottom:1px solid #26364a}.sideTitle,.sidebarFoot{display:none}.navbtn{min-width:118px;width:118px;flex:none;margin:0;padding:8px 6px}.num{display:none}.navSub{font-size:9px}.center{padding:19px 12px}.heading h1{font-size:23px}.viewport{height:430px;min-height:330px}.viewHelp{display:none}.metrics{gap:6px}.metric{padding:10px}.metricVal{font-size:17px}.right{display:block;padding:22px}.group{min-width:140px}.legend{max-width:72%}.legendItem{font-size:9px;padding:5px 6px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* The interactive walkthrough acts directly on the 3D objects. */
+.sceneStep{pointer-events:none;position:absolute;left:17px;top:61px;max-width:min(290px,57%);padding:10px 13px 10px 11px;background:linear-gradient(90deg,#071923ed,#0d2936c8);border:1px solid #3b737f;border-left:3px solid #4ae5d3;border-radius:8px;box-shadow:0 10px 30px #0004;display:flex;flex-direction:column;gap:3px}
+.sceneStep span{font-size:9px;letter-spacing:.14em;font-weight:850;color:#7beee0}
+.sceneStep strong{font-size:13px;line-height:1.3;color:#f3ffff}
+.sceneStep small{font-size:10px;color:#a3becf;line-height:1.35}
+.stepNavigator{display:flex;gap:8px;margin-top:11px}
+.stepPick{flex:1;background:#10273a;border:1px solid #33495c;color:#9bb3c7;font-size:11px;font-weight:800;border-radius:8px;padding:10px 3px}
+.stepPick.current{background:#176257;color:#eafff8;border-color:#4fd4bb;box-shadow:inset 0 -2px 0 #75f8dd}
+.stepPick:hover{border-color:#73d3d5}
+@media(max-width:1200px){.sceneStep{max-width:55%;top:58px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><div class="symbol">≋</div><div><span class="brandname">MULTIPLEXING <span style="color:#5cddd7">LAB</span></span><span class="brandsub">Computer Networks · Interactive 3D Explorer</span></div></div><div class="topRight"><span class="topTag">8 learning stations</span><span class="topTag">Self-contained · Works offline</span><button class="helpButton" id="helpBtn" type="button">? Help</button></div></header>
+<div class="shell"><nav class="sidebar" aria-label="Lesson sections"><div class="sideTitle">EXPLORE THE CHAPTER</div><div id="nav"></div><div class="sidebarFoot"><span class="miniSource">Interactive learning lab</span><div>Explore the techniques, change network resources, and decode signals.</div><div style="margin-top:8px">Keys: <span class="kbd">1–8</span> choose lesson, <span class="kbd">Space</span> pause.</div></div></nav>
+<main class="center"><div class="eyebrow" id="eyebrow">01 / SHARED RESOURCES</div><div class="heading"><div><h1 id="lessonTitle">How multiplexing works</h1><p id="lessonSubtitle">Different senders can share one transmission channel while their information is separated at the receiver.</p></div><span class="modePill" id="modePill">3D MODEL</span></div>
+<div class="viewport" id="view"><canvas id="scene" aria-label="Interactive 3D teaching diagram. Drag to rotate and scroll to zoom." tabindex="0"></canvas><div class="viewTop"><span class="badge">● LIVE VISUALIZATION</span><span class="badge mutedBadge" id="sceneTag">MULTIPLEXER → CHANNEL → DEMULTIPLEXER</span></div><div class="viewHelp">Drag: orbit · Wheel: zoom · Click: inspect</div><div class="sceneStep" id="sceneStep"><span id="sceneStepCount">STEP 1 / 3</span><strong id="sceneStepTitle">Separate paths</strong><small id="sceneStepDetail">Three dedicated links</small></div><div class="legend" id="legend"></div><div class="viewButtons"><button class="iconButton" type="button" id="playBtn" title="Pause / play simulation" aria-label="Pause or play">Ⅱ</button><button class="iconButton" type="button" id="stepBtn" title="Advance one animation step" aria-label="Advance animation">⏭</button><button class="iconButton" type="button" id="resetCam" title="Reset 3D camera" aria-label="Reset camera">⟲</button></div><div class="tooltip" id="tooltip"></div></div>
+<div class="metrics" id="metrics"></div><section class="experiment"><div class="expTop"><span class="expTitle">Change the experiment</span><span class="expHint" id="experimentHint">Move the controls and observe the 3D model</span></div><div id="controls" class="controls"></div></section></main>
+<aside class="right"><section><h2 class="rightHeading">The concept</h2><div id="theoryLead" class="theoryLead"></div><div id="theoryText" class="theoryText"></div><div class="note" id="conceptNote"></div></section><div class="divider"></div><section><div class="stepTop"><h2 class="rightHeading" style="margin-bottom:0">Guided walkthrough</h2><span class="stepNum" id="stepCount">01 / 03</span></div><div class="stepTitle" id="stepTitle"></div><div class="stepText" id="stepText"></div><div class="stepBtns"><button class="smallBtn" id="prevStep" type="button">← Previous</button><button class="smallBtn primary" id="nextStep" type="button">Next step →</button></div><div class="stepNavigator" id="stepNavigator" aria-label="Choose a walkthrough step"></div></section><div class="divider"></div><section><h2 class="rightHeading">Check your understanding</h2><div id="quizQuestion" class="quizQ"></div><div id="quizChoices" class="quizChoices"></div><div id="quizFeedback" class="quizFeedback" aria-live="polite"></div><div id="contextCallout" class="callout"></div></section></aside></div>
+<div class="modal" id="helpModal"><div class="modalInner" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle">How to use the 3D lab</h2><p>Each lesson contains a live, rotatable 3D model and an experiment that changes the actual displayed data.</p><ul><li><strong>Drag</strong> inside the model to rotate it. <strong>Scroll</strong> to zoom; double-click or use ⟲ to reset the camera.</li><li><strong>Click a labeled part</strong> to see what it represents. Use the lower-left legend to interpret the colors.</li><li>Use <strong>Next step</strong> to follow the explanation, and <strong>Play/Pause</strong> to control time.</li><li>The <strong>TDM vs STDM</strong> lesson lets you edit packet arrivals. The <strong>CDMA</strong> lesson computes the received correlation from the displayed chip sequences.</li><li>The model uses conceptual scales: depicted wave frequencies, channel lengths, optical colors and signal sizes are not physically to scale.</li></ul><button type="button" class="smallBtn primary" id="closeHelp">Start exploring</button></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const colors=['#43dfcf','#ffc06c','#ab96ff','#fb829d','#68b0ff','#a5db7d','#ff91da','#7ce6ef'];
+const hexRgb=h=>{const s=h.replace('#','');return [parseInt(s.slice(0,2),16),parseInt(s.slice(2,4),16),parseInt(s.slice(4,6),16)]};
+const rgba=(hex,alpha=1)=>{const c=hexRgb(hex);return `rgba(${c[0]},${c[1]},${c[2]},${alpha})`};
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const lessonData=[
+ {key:'share',title:'What is multiplexing?',nav:'The shared channel',sub:'One link, many users',eyebrow:'01 / THE CENTRAL IDEA',tag:'MUX → SHARED LINK → DEMUX',subtitle:'Combine several independent signals onto one physical channel, then recover them at the far end.',lead:'Multiplexing lets several communications share one channel.',theory:'<p>A <strong>multiplexer (MUX)</strong> combines multiple inputs. A <strong>demultiplexer (DEMUX)</strong> separates the resulting transmission and delivers information to the right receiver.</p><p>The users can be separated by <strong>frequency, time, optical wavelength or code</strong>. The shared channel remains a single physical resource.</p>',note:'Multiplexing is resource sharing, not the creation of additional physical bandwidth.',steps:[['Separate paths','The scene displays three separate physical links. Every sender has its own independent path and receiver.'],['Multiplex','The MUX inserts information from A, B and C into a single shared link. Watch the moving blocks.'],['Demultiplex','The receiving DEMUX separates the streams and forwards each to its destination.']],quiz:{q:'What is the demultiplexer responsible for?',options:['Increasing the propagation speed','Separating the combined information at the receiver','Turning all data into optical signals'],a:1,why:'The DEMUX recovers each constituent stream from the shared transmission.'}},
+ {key:'fdm',title:'Frequency Division Multiplexing',nav:'FDM / FDMA',sub:'Different frequency bands',eyebrow:'02 / DIVIDING FREQUENCY',tag:'FREQUENCY ↑ · TIME →',subtitle:'All users transmit simultaneously, but each occupies a distinct frequency range.',lead:'In FDM, different users get different frequency bands.',theory:'<p>The available spectrum is partitioned into <strong>frequency bands</strong>. A user assigned a band can keep transmitting in it over time.</p><p>The 3D blocks represent resources in a <strong>frequency-versus-time plane</strong>. Their vertical positions differ, but all extend along the time axis. Optional <strong>guard bands</strong> help reduce adjacent-channel interference.</p><p><strong>FDMA</strong> is the multiple-access use of frequency partitioning to accommodate distinct users.</p>',note:'Frequency bandwidth is measured in hertz (Hz). It is not the same quantity as user data throughput in bit/s.',steps:[['Split the spectrum','Inspect how a single channel is divided into separate frequency bands.'],['Send at the same time','Each color stretches across time. Every user can be active simultaneously on its assigned band.'],['Consider guard bands','The scene expands the empty frequency gaps. Adjust the guard-band control to inspect isolation versus usable spectrum.']],quiz:{q:'In FDM, two users are normally separated by…',options:['Their carrier frequency bands','Different time slots on one carrier','Different CDMA spreading codes'],a:0,why:'The central distinction in FDM is simultaneous transmission in separate frequency bands.'}},
+ {key:'tdm',title:'Time Division Multiplexing',nav:'Fixed-slot TDM',sub:'Same band, different times',eyebrow:'03 / DIVIDING TIME',tag:'REPEATING FRAMES · FIXED SLOTS',subtitle:'Users share the channel bandwidth by transmitting in different, periodically repeating time slots.',lead:'In TDM, time is divided into repeated frames of fixed slots.',theory:'<p>Each frame contains a sequence of time slots, commonly <strong>A → B → C → D</strong>. A given user always receives the same slot position in each frame.</p><p>During its slot, a sender can occupy the <strong>same channel bandwidth</strong> that other senders use at other times. The assigned positions repeat every frame.</p><p>If a user has no data, its reserved slot may remain <strong>idle</strong>; it cannot automatically be reassigned in fixed TDM.</p>',note:'Slots, bits, sample rates and frame durations depend on the implemented digital transmission system.',steps:[['Look at one frame','A frame contains four equal-length slots, assigned in order to A, B, C and D.'],['Watch the sequence repeat','Follow the moving time marker. The slot order repeats in every frame.'],['Observe empty slots','User B is initially switched off for this step. Its position remains reserved and unused. Toggle users to experiment.']],quiz:{q:'If user B is silent during fixed-slot TDM, its slot…',options:['Is always given to another sender','Changes into a different frequency band','Remains unused unless another scheduling mechanism exists'],a:2,why:'Conventional fixed TDM does not dynamically reassign silent users’ slots.'}},
+ {key:'stdm',title:'Statistical Time Division Multiplexing',nav:'STDM vs TDM',sub:'Demand-based scheduling',eyebrow:'04 / ALLOCATING ON DEMAND',tag:'DYNAMIC SLOTS · QUEUEING',subtitle:'Edit the packet arrivals and compare reserved slots with a demand-driven shared scheduler.',lead:'STDM assigns transmission opportunities dynamically to queued data.',theory:'<p>Unlike fixed-slot TDM, <strong>statistical TDM (STDM)</strong> schedules slots according to actual demand. Users with no packets do not need reserved empty slots.</p><p>Change the <strong>arrivals matrix</strong>: each cell is the number of new packets arriving for that user at the start of that frame. The diagram computes departures and remaining queues for both methods.</p><p>The same four-slot capacity per frame is used for both methods, allowing a direct comparison under the illustrated traffic pattern.</p>',note:'The example ignores slot identifiers, framing overhead and scheduling delay. STDM may need per-packet addressing and buffering; it is not automatically better in every workload.',steps:[['Generate traffic','Tap the arrivals matrix. Zero means no new data; higher numbers represent bursts.'],['See wasted fixed slots','Fixed TDM is highlighted: A/B/C/D positions remain reserved even when queues are empty.'],['Compare dynamic allocation','STDM is highlighted: ready senders take the slots, avoiding idle positions while there is queued data.']],quiz:{q:'What is the primary purpose of statistical TDM?',options:['Assign a different permanent frequency to each user','Reuse slots that would be idle under fixed assignment','Give every sender a unique optical wavelength'],a:1,why:'STDM dynamically uses channel slots for users that actually have data waiting.'}},
+ {key:'wdm',title:'Wavelength Division Multiplexing',nav:'Optical WDM',sub:'Many light carriers, one fiber',eyebrow:'05 / OPTICAL MULTIPLEXING',tag:'8 WAVELENGTHS · SINGLE FIBER',subtitle:'Multiple optical carrier wavelengths travel together through one optical fiber and are separated at the other end.',lead:'WDM is frequency-division multiplexing for optical signals.',theory:'<p>Independent optical carriers use different <strong>wavelengths</strong> in the same fiber. An optical multiplexer combines them; a wavelength-selective demultiplexer separates them.</p><p>This example uses <strong>eight carriers from 1550 to 1557 nm</strong>, each carrying <strong>2.5 Gbit/s</strong>—an illustrative aggregate line rate of <strong>20 Gbit/s</strong> before overhead.</p><p>The diagram includes a conceptual <strong>erbium-doped fiber amplifier (EDFA)</strong>, which can amplify optical signals without first converting them to electronics.</p>',note:'The eight bright display colors are labels only: wavelengths near 1550 nm are infrared and invisible to the human eye. Waves and wavelength spacing are NOT drawn to physical scale.',steps:[['Eight transmitters','Select active channels to see each light carrier enter the optical multiplexer.'],['One optical fiber','Their optical signals coexist through one fiber. Toggle the EDFA symbol to identify amplification.'],['Separate at the destination','The DEMUX directs each optical wavelength to its corresponding receiving channel.']],quiz:{q:'What physically distinguishes WDM channels in one fiber?',options:['Different Ethernet addresses','Different time slots only','Different optical wavelengths'],a:2,why:'Distinct optical carrier wavelengths provide independent optical channels.'}},
+ {key:'cdma',title:'Code Division Multiple Access',nav:'CDM / CDMA',sub:'Same time and band, coded users',eyebrow:'06 / DIVIDING BY CODE',tag:'CHIPS · CORRELATION DECODING',subtitle:'Two transmissions overlap in time and frequency, but a receiver separates their codes using correlation.',lead:'In ideal CDMA, users are distinguished by their spreading codes.',theory:'<p>Each data bit is represented by an <strong>8-chip sequence</strong>. Sending bit 1 uses that sequence; sending bit 0 uses its inverse.</p><p>The demonstration uses station S’s sequence <strong>00011011</strong>, interpreted as <strong>−1,−1,−1,+1,+1,−1,+1,+1</strong>. A second, orthogonal code is used for station T.</p><p>The channel carries the <strong>sum of the two signals</strong>. When codes distinguish simultaneous users, code-division multiplexing becomes <strong>CDMA</strong>. The receiver recovers a user by taking the normalized <strong>inner product</strong> with the user’s chip code. For orthogonal codes, the result is +1 (bit 1) or −1 (bit 0).</p>',note:'The example assumes synchronized users, ideal channel conditions and equal received power. Real CDMA systems face noise, multipath and near–far interference; codes do not eliminate all interference.',steps:[['Spread each data bit','Change S/T bits. A 1 transmits the original chip sequence; a 0 transmits its inverse.'],['Superpose the signals','Read the bottom 3D row: each chip is the arithmetic sum of S and T, ranging from −2 to +2.'],['Correlate to recover','Select a receiver and observe the normalized inner product. Force identical codes to see why orthogonality matters.']],quiz:{q:'For two ideal orthogonal ±1 spreading codes S and T, the normalized dot product S·T is…',options:['0','1','8'],a:0,why:'Orthogonality means their normalized inner product is zero, so one can be removed by correlation.'}},
+ {key:'spread',title:'Spread Spectrum: DSSS and FHSS',nav:'DSSS / FHSS',sub:'Two spectrum techniques',eyebrow:'07 / SPREADING THE SIGNAL',tag:'TIME–FREQUENCY RESOURCE MAP',subtitle:'Compare spreading a signal with fast chips against periodically changing its carrier frequency.',lead:'DSSS and FHSS spread a transmission in different ways.',theory:'<p><strong>Direct Sequence Spread Spectrum (DSSS)</strong> multiplies the data by a faster chip sequence. The resulting signal occupies a wider spectrum than the underlying low-rate data.</p><p><strong>Frequency Hopping Spread Spectrum (FHSS)</strong> changes the carrier among frequency channels according to a hopping sequence.</p><p>Use the mode switch to inspect their different footprints in the same time–frequency plot.</p>',note:'FHSS is not the same as CDMA. Different spread-spectrum methods may be used by multiuser systems, but code division and frequency hopping are separate ideas.',steps:[['Compare the axes','Horizontal position is time; vertical position is frequency.'],['Inspect DSSS','The chip stream spreads the signal over a broader frequency range while it transmits.'],['Inspect FHSS','The carrier moves between frequency bands as time passes; change the hopping sequence.']],quiz:{q:'What changes periodically during FHSS?',options:['The identity of the receiving computer','The carrier frequency','The speed of electromagnetic propagation'],a:1,why:'Frequency hopping selects a new carrier frequency at successive hopping intervals.'}},
+ {key:'sonet',title:'Digital Transmission: SONET / SDH',nav:'SONET / SDH',sub:'Synchronous line-rate hierarchy',eyebrow:'08 / TRANSMISSION SYSTEMS',tag:'SYNCHRONOUS MULTIPLEXING',subtitle:'Explore how digital tributaries fit inside standardized synchronous optical transmission rates.',lead:'SONET and SDH specify synchronized digital transport hierarchies.',theory:'<p>Early digital telecom networks included incompatible regional hierarchies: <strong>T1 at 1.544 Mbit/s</strong> and <strong>E1 at 2.048 Mbit/s</strong>. Synchronous transport provides a common standardized hierarchy using accurately coordinated clock timing.</p><p><strong>SONET</strong> uses a base <strong>STS-1 / OC-1 rate of 51.84 Mbit/s</strong>. <strong>SDH</strong> has <strong>STM-1 at 155.52 Mbit/s</strong>, matching the line rate of SONET OC-3 / STS-3.</p><p>Optical transmission systems also operate around 1310 and 1550 nm. The blocks show conceptual aggregates of STS-1 rate units, not an exact representation of transport overhead or a SONET/SDH frame layout.</p>',note:'SONET/SDH line rates include transport overhead: the full line rate is not identical to available application throughput. Not all listed hierarchy levels are commonly deployed.',steps:[['Establish the basic rate','The scene selects OC-1: one SONET STS-1 transport unit at 51.84 Mbit/s.'],['Combine transport capacity','The scene selects OC-12. Try other OC levels to change the aggregate synchronous line rate.'],['Match SDH labels','The scene selects OC-3 (STM-1) and compares that 155.52 Mbit/s rate with legacy T1 and E1 rates.']],quiz:{q:'Which SONET rate corresponds to SDH STM-1?',options:['OC-1: 51.84 Mbit/s','OC-3: 155.52 Mbit/s','OC-12: 622.08 Mbit/s'],a:1,why:'STM-1 has a 155.52 Mbit/s line rate, equal to OC-3 / STS-3.'}}
+];
+const trafficPresets={sparse:[[1,0,0,1],[0,1,0,0],[0,0,2,0],[0,0,0,1]],bursty:[[3,0,0,2],[0,0,1,0],[0,2,0,0],[0,0,0,1]],balanced:[[1,1,1,1],[1,1,1,1],[1,1,1,1],[1,1,1,1]],imbalanced:[[2,2,1,1],[0,0,0,0],[0,0,1,0],[0,0,0,0]]};
+const state={mode:0,play:true,t:0,step:0,focus:null,separate:false,people:[true,true,true],nBands:4,guard:10,tdmUsers:[true,true,true,true],traffic:trafficPresets.imbalanced.map(r=>[...r]),preset:'imbalanced',wdmOn:Array(8).fill(true),edfa:true,bits:[1,0],orthogonal:true,receiver:0,spreadKind:'dsss',hopPattern:0,oc:3};
+let orbit={yaw:-.53,pitch:.37,dist:18.7,target:[0,0,0]};let hits=[];let hovered=null;let canvas=$('scene'),ctx=canvas.getContext('2d',{alpha:false});let W=1000,H=600,dpr=1,lastTick=0;
+function setHTML(id,value){$(id).innerHTML=value}
+function nav(){setHTML('nav',lessonData.map((l,i)=>`<button type="button" class="navbtn ${state.mode===i?'active':''}" data-mode="${i}"><span class="num">${String(i+1).padStart(2,'0')}</span><span><div class="navMain">${l.nav}</div><div class="navSub">${l.sub}</div></span></button>`).join(''));$('nav').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(+b.dataset.mode))}
+function setMode(i){state.mode=clamp(i,0,7);state.step=0;state.focus=null;state.t=0;applyStepConfiguration();resetCamera();nav();updateUI()}
+function resetCamera(){orbit={yaw:-.53,pitch:.37,dist:18.7,target:[0,0,0]};if(state.mode===0)orbit.dist=20;if(state.mode===4){orbit.yaw=-.34;orbit.pitch=.31;orbit.dist=17.5}if(state.mode===5){orbit.pitch=.3;orbit.yaw=-.25}if(state.mode===7){orbit.yaw=-.58}}
+function colorHTML(i){return `<span style="color:${colors[i]};font-weight:850">${'ABCDST'[i]||String(i+1)}</span>`}
+function setMetric(a,b,c){setHTML('metrics',[a,b,c].map(x=>`<div class="metric"><div class="metricLbl">${x[0]}</div><div class="metricVal">${x[1]}</div><div class="metricHelp">${x[2]}</div></div>`).join(''))}
+function btn(label,action,active=false){return `<button type="button" data-act="${action}" class="choice ${active?'active':''}">${label}</button>`}
+function controlRange(label,key,min,max,step,unit,help){return `<div class="group wide"><label class="groupLabel" for="rg_${key}">${label}</label><div class="rangeLine"><input type="range" id="rg_${key}" data-rg="${key}" min="${min}" max="${max}" step="${step}" value="${state[key]}"><span id="rangeval_${key}">${state[key]}${unit}</span></div>${help?`<div class="groupHelp">${help}</div>`:''}</div>`}
+function field(label,items,help=''){return `<div class="group"><span class="groupLabel">${label}</span><div class="choices">${items}</div>${help?`<div class="groupHelp">${help}</div>`:''}</div>`}
+function computeTdm(){let q=[0,0,0,0],slots=[],delivered=0;for(let f=0;f<4;f++){for(let u=0;u<4;u++)q[u]+=state.traffic[u][f];let ss=[];for(let u=0;u<4;u++){if(q[u]){q[u]--;ss.push(u);delivered++}else ss.push(-1)}slots.push(ss)}return {slots,delivered,queue:q.reduce((a,b)=>a+b,0)}}
+function computeStdm(){let q=[0,0,0,0],slots=[],delivered=0,last=3;for(let f=0;f<4;f++){for(let u=0;u<4;u++)q[u]+=state.traffic[u][f];let ss=[];for(let s=0;s<4;s++){let pick=-1;for(let k=1;k<=4;k++){let u=(last+k)%4;if(q[u]>0){pick=u;break}}if(pick!==-1){q[pick]--;delivered++;last=pick}ss.push(pick)}slots.push(ss)}return {slots,delivered,queue:q.reduce((a,b)=>a+b,0)}}
+const baseS=[-1,-1,-1,1,1,-1,1,1],baseT=[1,-1,1,-1,1,-1,1,-1];
+function getCdma(){const S=baseS.map(x=>x*(state.bits[0]?1:-1));const TC=state.orthogonal?baseT:baseS;const T=TC.map(x=>x*(state.bits[1]?1:-1));const mixed=S.map((x,i)=>x+T[i]);return {S,T,mixed,cross:baseS.reduce((s,x,i)=>s+x*TC[i],0)/8,corrS:mixed.reduce((s,x,i)=>s+x*baseS[i],0)/8,corrT:mixed.reduce((s,x,i)=>s+x*TC[i],0)/8}}
+function legend(items){setHTML('legend',items.map(([label,c])=>`<span class="legendItem"><span class="legendDot" style="background:${c}"></span>${label}</span>`).join(''))}
+function updateMetrics(){const m=state.mode;if(m===0){setMetric(['Transmitters',state.people.filter(Boolean).length,'Active independent inputs'],['Physical links',state.separate?String(state.people.filter(Boolean).length):'1',state.separate?'Dedicated paths':'One shared trunk'],['Resource sharing',state.separate?'Off':'On','MUX + DEMUX architecture']);legend([['Source A',colors[0]],['Source B',colors[1]],['Source C',colors[2]]])}
+else if(m===1){setMetric(['Frequency bands',state.nBands,'Simultaneous user channels'],['Total guard spectrum',state.guard+'%','Share reserved as band gaps'],['Spectrum for users',(100-state.guard)+'%','Conceptual idealized partition']);legend(Array.from({length:state.nBands},(_,i)=>[`Band ${i+1}`,colors[i]]))}
+else if(m===2){setMetric(['Slots per frame','4','One reserved for each user'],['Frames shown','4','Order repeats A → B → C → D'],['Occupied slots',`${state.tdmUsers.filter(Boolean).length*4}/16`,'Silent users retain slots']);legend(colors.slice(0,4).map((c,i)=>[`${'ABCD'[i]}${state.tdmUsers[i]?' active':' idle'}`,c]))}
+else if(m===3){const a=computeTdm(),b=computeStdm(),incoming=state.traffic.flat().reduce((x,y)=>x+y,0);setMetric(['Packets generated',incoming,'Arrivals across four frames'],['Fixed TDM sent',a.delivered+'/16',`${a.queue} still queued`],['Statistical TDM sent',b.delivered+'/16',`${b.queue} still queued`]);legend([['Assigned user',colors[0]],['Idle slot','#31475c'],['TDM (near)','#6baeff'],['STDM (far)','#43dfcf']])}
+else if(m===4){let n=state.wdmOn.filter(Boolean).length;setMetric(['Optical channels',String(n),'Selected wavelengths'],['Illustrative sum',(n*2.5).toFixed(1)+' Gbit/s','2.5 Gbit/s per active carrier'],['Optical band','1550–1557 nm','All carriers are invisible infrared']);legend(state.wdmOn.map((on,i)=>on?[`${1550+i} nm`,colors[i]]:null).filter(Boolean))}
+else if(m===5){let r=getCdma();let v=state.receiver?r.corrT:r.corrS;setMetric(['Code cross-correlation',r.cross.toFixed(2),'Zero means orthogonal'],['Receiver output',v.toFixed(2),'Normalized correlation'],['Decoded bit',Math.abs(v)===1?(v>0?'1':'0'):'Ambiguous',Math.abs(v)===1?'Ideal clean separation':'Cross-code interference']);legend([['Station S',colors[0]],['Station T',colors[1]],['Combined',colors[2]]])}
+else if(m===6){setMetric(['Technique',state.spreadKind.toUpperCase(),'Spectral spreading method'],['Resource plot','time × frequency','Conceptual time–frequency grid'],['Chip/hop scale',state.spreadKind==='dsss'?'8 chips/bit':'12 hops','Illustrative sequence']);legend([[state.spreadKind==='dsss'?'Spreading waveform':'Hop occupancy',colors[0]],['Channel grid','#294158']])}
+else{const val=51.84*state.oc;const stmMap={3:1,9:3,12:4,18:6,24:8,48:16,96:32,192:64,768:256};setMetric(['SONET level',`OC-${state.oc}` ,`STS-${state.oc} signal`],['Line rate',val>=1000?(val/1000).toFixed(3)+' Gb/s':val.toFixed(2)+' Mb/s','Includes transport overhead'],['SDH equivalent',stmMap[state.oc]?'STM-'+stmMap[state.oc]:'—','Line rate correspondence']);legend([['STS-1 units',colors[0]],['Synchronous frame',colors[4]]])}
+}
+function controlsHTML(){const m=state.mode;let h='';if(m===0){h+=field('Channel architecture',btn('One shared link','shared',!state.separate)+btn('Separate channels','separate',state.separate));h+=field('Senders active',state.people.map((on,i)=>btn('Source '+('ABC'[i]),'person'+i,on)).join(''))}
+if(m===1){h+=controlRange('Number of simultaneous users','nBands',2,6,1,'');h+=controlRange('Total guard-band share','guard',0,30,2,'%','Reserved gaps between adjacent bands.')}
+if(m===2){h+=field('Transmitters with data',state.tdmUsers.map((on,i)=>btn('User '+('ABCD'[i]),'tdm'+i,on)).join(''),'Turn a user off to see its empty, still-reserved slots.');h+=field('Highlighted frame',[1,2,3,4].map(i=>btn('#'+i,'frame'+i,Math.floor((state.t/2)%4)===i-1)).join(''))}
+if(m===3){h+=`<div class="trafficWrap"><div><span class="groupLabel">Packet arrivals per frame <span style="color:#7893aa">(tap a cell: 0→1→2→3)</span></span><table class="trafficTable"><thead><tr><th>USER</th>${[1,2,3,4].map(i=>`<th>F${i}</th>`).join('')}</tr></thead><tbody>${state.traffic.map((r,u)=>`<tr><th style="color:${colors[u]}">${'ABCD'[u]}</th>${r.map((v,f)=>`<td><button type="button" aria-label="User ${'ABCD'[u]}, frame ${f+1}, ${v} arrivals; click to increase" class="trafficCell ${v===0?'off':''}" data-traffic="${u}-${f}">${v}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div><div><span class="groupLabel">Traffic presets</span><div class="choices">${Object.keys(trafficPresets).map(p=>btn(p[0].toUpperCase()+p.slice(1),'preset_'+p,state.preset===p)).join('')}</div><div class="trafficLegend" style="margin-top:9px"><strong>TDM (near):</strong> fixed A/B/C/D slots.<br><strong>STDM (far):</strong> work-conserving round-robin slots for waiting packets.<br>Each frame contains four transmission opportunities.</div></div></div>`}
+if(m===4){h+=field('Optical wavelength channels',state.wdmOn.map((on,i)=>btn((1550+i)+' nm','lambda'+i,on)).join(''),'Click a carrier to add or remove it from the fiber.');h+=field('In-line optical amplifier',btn('EDFA enabled','edfaOn',state.edfa)+btn('Amplifier off','edfaOff',!state.edfa))}
+if(m===5){h+=field('Station S data bit',btn('1','S1',state.bits[0]===1)+btn('0','S0',state.bits[0]===0));h+=field('Station T data bit',btn('1','T1',state.bits[1]===1)+btn('0','T0',state.bits[1]===0));h+=field('Code relationship',btn('Orthogonal','orth',state.orthogonal)+btn('Same code ⚠','samecode',!state.orthogonal));h+=field('Receiver',btn('Decode S','recS',state.receiver===0)+btn('Decode T','recT',state.receiver===1));h+=`<div class="group" style="min-width:100%;flex:1"><div class="groupHelp">S code: <strong>00011011</strong> · T code: <strong>${state.orthogonal?'10101010':'00011011'}</strong> · <strong>correlation = (1/8) Σ received[i] × code[i]</strong></div></div>`}
+if(m===6){h+=field('Spread-spectrum method',btn('DSSS — chip spreading','dsss',state.spreadKind==='dsss')+btn('FHSS — frequency hopping','fhss',state.spreadKind==='fhss'));h+=field('Hopping pattern',btn('Sequence A','hop0',state.hopPattern===0)+btn('Sequence B','hop1',state.hopPattern===1),'Applies to FHSS only.')}
+if(m===7){h+=field('SONET optical carrier levels',[1,3,9,12,18,24,48,96,192,768].map(n=>btn('OC-'+n,'oc'+n,state.oc===n)).join(''));h+=`<div class="group wide"><span class="groupLabel">Synchronous line-rate reference</span><div class="groupHelp"><strong>T1:</strong> 1.544 Mbit/s · <strong>E1:</strong> 2.048 Mbit/s · <strong>OC-1:</strong> 51.84 Mbit/s · <strong>OC-3 = STM-1:</strong> 155.52 Mbit/s</div></div>`}
+setHTML('controls',h);$('controls').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>doAction(b.dataset.act));$('controls').querySelectorAll('[data-traffic]').forEach(b=>b.onclick=()=>{let [u,f]=b.dataset.traffic.split('-').map(Number);state.traffic[u][f]=(state.traffic[u][f]+1)%4;state.preset='custom';updateUI()});$('controls').querySelectorAll('[data-rg]').forEach(s=>s.oninput=()=>{state[s.dataset.rg]=+s.value;$('rangeval_'+s.dataset.rg).textContent=s.value+(s.dataset.rg==='guard'?'%':'');updateMetrics();draw()})}
+function doAction(act){if(act==='shared'||act==='separate')state.separate=act==='separate';else if(act.startsWith('person'))state.people[+act.slice(6)]=!state.people[+act.slice(6)];else if(act.startsWith('tdm'))state.tdmUsers[+act.slice(3)]=!state.tdmUsers[+act.slice(3)];else if(act.startsWith('frame'))state.t=(+act.slice(5)-1)*2+.12;else if(act.startsWith('preset_')){state.preset=act.slice(7);state.traffic=trafficPresets[state.preset].map(r=>[...r])}else if(act.startsWith('lambda'))state.wdmOn[+act.slice(6)]=!state.wdmOn[+act.slice(6)];else if(act==='edfaOn'||act==='edfaOff')state.edfa=act==='edfaOn';else if(/^S[01]$/.test(act))state.bits[0]=+act[1];else if(/^T[01]$/.test(act))state.bits[1]=+act[1];else if(act==='orth'||act==='samecode')state.orthogonal=act==='orth';else if(act==='recS'||act==='recT')state.receiver=act==='recT'?1:0;else if(act==='dsss'||act==='fhss')state.spreadKind=act;else if(act==='hop0'||act==='hop1')state.hopPattern=+act.slice(3);else if(act.startsWith('oc'))state.oc=+act.slice(2);updateUI()}
+const guidedSceneDescriptions=[
+ ['Three independent paths','Inputs converge into the multiplexer','Outputs are recovered by the demultiplexer'],
+ ['Frequency bands are partitioned','All carriers transmit at once','Empty frequency gaps are emphasized'],
+ ['One four-slot frame','The same user positions repeat','A silent user keeps an unused slot'],
+ ['Packets enter the four input queues','Fixed slots cannot be reassigned','Available slots follow actual demand'],
+ ['Optical sources enter the MUX','Different wavelengths coexist in one fiber','The DEMUX fans channels back out'],
+ ['User bits become spreading chips','Individual chip amplitudes add','Correlation recovers a user’s bit'],
+ ['Read the time and frequency axes','Direct sequence spreads over frequencies','Frequency hopping changes the carrier'],
+ ['One STS-1 transport unit','Several synchronized units combined','SONET line rate matches an SDH level']
+];
+function applyStepConfiguration(){
+ const k=state.mode,i=state.step;
+ if(k===0)state.separate=i===0;
+ if(k===1&&i===2)state.guard=Math.max(20,state.guard);
+ if(k===2){if(i===2){state.tdmUsers=[true,false,true,true]}else{state.tdmUsers=[true,true,true,true]}}
+ if(k===6){if(i===1)state.spreadKind='dsss';if(i===2)state.spreadKind='fhss'}
+ if(k===7)state.oc=[1,12,3][i];
+}
+function showStep(){
+ const l=lessonData[state.mode],i=state.step;
+ setHTML('stepCount',`0${i+1} / 03`);
+ setHTML('stepTitle',l.steps[i][0]);setHTML('stepText',l.steps[i][1]);
+ $('prevStep').disabled=i===0;$('nextStep').textContent=i===2?'Restart ↺':'Next step →';
+ $('sceneStepCount').textContent=`STEP ${i+1} / 3`;
+ $('sceneStepTitle').textContent=l.steps[i][0];
+ $('sceneStepDetail').textContent=guidedSceneDescriptions[state.mode][i];
+ setHTML('stepNavigator',l.steps.map((st,n)=>`<button type="button" class="stepPick ${n===i?'current':''}" data-guide="${n}" aria-current="${n===i?'step':'false'}" aria-label="View step ${n+1}: ${st[0]}">${n+1} · ${st[0].split(' ')[0]}</button>`).join(''));
+ $('stepNavigator').querySelectorAll('[data-guide]').forEach(el=>el.onclick=()=>chooseStep(+el.dataset.guide));
+}
+function chooseStep(i){
+ state.step=clamp(i,0,2);state.t=0;applyStepConfiguration();showStep();controlsHTML();updateMetrics();draw();
+}
+function nextStep(){chooseStep((state.step+1)%3)}
+function updateUI(){let l=lessonData[state.mode];$('eyebrow').textContent=l.eyebrow;$('lessonTitle').textContent=l.title;$('lessonSubtitle').textContent=l.subtitle;$('sceneTag').textContent=l.tag;setHTML('theoryLead',l.lead);setHTML('theoryText',l.theory);setHTML('conceptNote',`<strong>Important:</strong> ${l.note}`);setHTML('quizQuestion',l.quiz.q);setHTML('quizChoices',l.quiz.options.map((v,i)=>`<button type="button" class="quizOption" data-answer="${i}">${v}</button>`).join(''));setHTML('quizFeedback','Choose one answer.');$('quizChoices').querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{let correct=l.quiz.a,got=+b.dataset.answer;$('quizChoices').querySelectorAll('[data-answer]').forEach(x=>{x.classList.toggle('correct',+x.dataset.answer===correct);x.classList.toggle('wrong',+x.dataset.answer===got&&got!==correct)});setHTML('quizFeedback',(got===correct?'Correct. ':'Not quite. ')+l.quiz.why)});let examples={share:'Examples: multiple telephone calls or data flows can use the same transmission infrastructure.',fdm:'Real example: broadcast radio allocates different carrier frequencies to different stations.',tdm:'Real example: legacy digital telephony samples multiple voice channels into repeating slots.',stdm:'Statistical multiplexing is particularly useful when sources have variable or bursty traffic.',wdm:'Used in optical transport networks and high-capacity backbone fiber systems.',cdma:'Station S’s defined chip sequence is preserved; the second code is chosen for orthogonality.',spread:'The shapes represent how spectrum is occupied, not a regulatory band allocation.',sonet:'The 3D blocks symbolize aggregated rate units; real SONET/SDH frames also carry overhead.'};setHTML('contextCallout',examples[l.key]);showStep();controlsHTML();updateMetrics();draw()}
+</script>
+<script>
+// Dependency-free perspective renderer. Every object has real (x,y,z) coordinates;
+// orbiting recomputes camera basis, depth ordering and perspective projection.
+const V={add:(a,b)=>a.map((x,i)=>x+b[i]),sub:(a,b)=>a.map((x,i)=>x-b[i]),mul:(a,k)=>a.map(x=>x*k),dot:(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm:a=>{let d=Math.hypot(...a)||1;return a.map(x=>x/d)}};
+let viewCamera,sceneElements=[],sceneLabels=[];
+function cameraBasis(){const {yaw,pitch,dist,target}=orbit;const cam=[target[0]+dist*Math.sin(yaw)*Math.cos(pitch),target[1]+dist*Math.sin(pitch),target[2]+dist*Math.cos(yaw)*Math.cos(pitch)];const forward=V.norm(V.sub(target,cam));const right=V.norm(V.cross(forward,[0,1,0]));const up=V.norm(V.cross(right,forward));return {cam,forward,right,up,f:Math.min(H*1.49,W*1.0)};}
+function proj(p){const v=V.sub(p,viewCamera.cam),d=V.dot(v,viewCamera.forward);if(d<=.5)return null;const k=viewCamera.f/d;return {x:W*.5+V.dot(v,viewCamera.right)*k,y:H*.51-V.dot(v,viewCamera.up)*k,d,k};}
+function depth(p){return V.dot(V.sub(p,viewCamera.cam),viewCamera.forward)}
+function quad(points,color,alpha=1,stroke=null){sceneElements.push({kind:'poly',points,color,alpha,stroke,depth:points.reduce((s,p)=>s+depth(p),0)/points.length})}
+function line(points,color,width=2,alpha=1,dash=[]){sceneElements.push({kind:'line',points,color,width,alpha,dash,depth:points.reduce((s,p)=>s+depth(p),0)/points.length-.008})}
+function box3(x0,x1,y0,y1,z0,z1,col,alpha=.82){if(x1<x0)[x0,x1]=[x1,x0];if(y1<y0)[y0,y1]=[y1,y0];if(z1<z0)[z0,z1]=[z1,z0];if(Math.min(x1-x0,y1-y0,z1-z0)<.002)return;
+ const a=[x0,y0,z0],b=[x1,y0,z0],c=[x1,y1,z0],d=[x0,y1,z0],e=[x0,y0,z1],f=[x1,y0,z1],g=[x1,y1,z1],h=[x0,y1,z1];
+ quad([a,b,c,d],col,alpha*.64);quad([b,f,g,c],col,alpha*.67);quad([e,a,d,h],col,alpha*.74);quad([e,f,g,h],col,alpha*.92);quad([d,c,g,h],col,alpha*.97);quad([a,b,f,e],col,alpha*.48);
+}
+function marker(pos,label,color,description,options={}){sceneLabels.push({pos,label,color,description,hit:true,...options})}
+function label3(pos,label,color='#afc5da',size=11){sceneLabels.push({pos,label,color,size,hit:false,plain:true})}
+function tubeX(x0,x1,y,z,r,color='#4b708c',alpha=.17){const segments=16,steps=12;for(let j=0;j<steps;j++){let xa=x0+(x1-x0)*j/steps,xb=x0+(x1-x0)*(j+1)/steps;for(let k=0;k<segments;k++){let a=k/segments*Math.PI*2,b=(k+1)/segments*Math.PI*2;quad([[xa,y+Math.cos(a)*r,z+Math.sin(a)*r],[xb,y+Math.cos(a)*r,z+Math.sin(a)*r],[xb,y+Math.cos(b)*r,z+Math.sin(b)*r],[xa,y+Math.cos(b)*r,z+Math.sin(b)*r]],color,alpha)}}}
+function grid3(type='floor'){const ground=-2.1;for(let x=-7;x<=7;x++){line([[x,ground,-5],[x,ground,5]],'#19405b',.8,.34)}for(let z=-5;z<=5;z++){line([[-7,ground,z],[7,ground,z]],'#19405b',.8,.34)}line([[-7,ground,0],[7,ground,0]],'#28657c',1.6,.55)}
+function axis3(from,to,title,color='#8cb7cd'){line([from,to],color,2,.82);let tip=to,delta=V.norm(V.sub(to,from)),shaft=.23;line([V.add(tip,[delta[2]*shaft,-delta[0]*shaft,0]),tip],color,1.8,.82);label3(V.add(to,[0,.18,0]),title,color)}
+function planeFrame(x0,x1,y0,y1,z,color='#597c99'){line([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z],[x0,y0,z]],color,1.3,.57)}
+function timeCursor(x,y0,y1,z,col='#fff1a5'){line([[x,y0,z],[x,y1,z]],col,2.4,.95,[5,5]);}
+function renderScene(){sceneElements.sort((a,b)=>b.depth-a.depth);
+ for(let el of sceneElements){const pts=el.points.map(proj);if(pts.some(x=>!x))continue;ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.globalAlpha=el.alpha;
+ if(el.kind==='poly'){ctx.closePath();ctx.fillStyle=el.color;ctx.fill();if(el.stroke){ctx.strokeStyle=el.stroke;ctx.lineWidth=.5;ctx.stroke()}}
+ else{ctx.setLineDash(el.dash||[]);ctx.strokeStyle=el.color;ctx.lineWidth=el.width*Math.max(.66,Math.min(1.7,pts[0].k/27));ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.setLineDash([])} }
+ ctx.globalAlpha=1;
+ // Draw projected billboards last for legibility. Markers are clickable scene objects.
+ for(let l of sceneLabels){const p=proj(l.pos);if(!p||p.x< -100||p.x>W+100||p.y< -100||p.y>H+100)continue;const text=l.label;
+ if(l.plain){ctx.font=`${l.size||11}px Inter,system-ui,sans-serif`;ctx.fillStyle=l.color;ctx.textAlign='center';ctx.fillText(text,p.x,p.y);continue}
+ ctx.font='750 11px Inter,system-ui,sans-serif';const textWidth=Math.min(190,ctx.measureText(text).width);const tw=textWidth+18;let tx=p.x-tw/2,ty=p.y-28;ctx.shadowColor=rgba(l.color,.12);ctx.shadowBlur=9;ctx.fillStyle='#071b2af0';roundRect(ctx,tx,ty,tw,25,7);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle=rgba(l.color,.83);ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=l.color;ctx.textAlign='center';ctx.fillText(text,p.x,ty+16);ctx.beginPath();ctx.fillStyle=l.color;ctx.arc(p.x,p.y,3.4,0,Math.PI*2);ctx.fill();if(l.hit)hits.push({x:p.x,y:ty+12,rx:tw/2+5,ry:17,label:text,description:l.description||text})}
+ ctx.textAlign='left';}
+function roundRect(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath()}
+function sceneIntro(){
+ const levels=[1.38,0,-1.38],positions=[-.85,0,.85],t=state.t,stage=state.step;
+ if(state.separate){
+  for(let i=0;i<3;i++){if(!state.people[i])continue;const z=positions[i],y=levels[i];
+   tubeX(-4.7,4.7,y,z,.22,'#46718a',.14);
+   line([[-5.65,y,z],[5.65,y,z]],colors[i],3,.95);
+   for(let k=0;k<3;k++){let x=-5.2+((t*1.45+k*3.4+i*.2)%10.4);box3(x,x+.37,y-.16,y+.16,z-.17,z+.17,colors[i],.98)}
+   marker([-5.68,y+.35,z],`TX ${'ABC'[i]}`,colors[i],`Sender ${'ABC'[i]} has its own independent physical channel.`);
+   marker([5.68,y+.35,z],`RX ${'ABC'[i]}`,colors[i],`Receiver ${'ABC'[i]} has an independent physical channel.`);
+  }
+  label3([0,2.5,0],'THREE DEDICATED CONNECTIONS — THREE PHYSICAL LINKS','#c7f2fa',14);
+  if(stage===0){for(let i=0;i<3;i++){let y=levels[i];line([[-2,y+.32,.65],[2,y+.32,.65]],colors[i],3,.8)}
+   label3([0,-2.43,.5],'COMPARE: NO SHARED CHANNEL','#94e8df',12)}
+ }else{
+  tubeX(-2.65,2.65,0,0,.63,'#78bcd0',stage===1?.21:.13);
+  tubeX(-2.6,2.6,0,0,.76,'#347b9f',.06);
+  box3(-3.4,-2.73,-1.05,1.05,-.78,.78,'#2a7d8a',stage===1?.92:.26);
+  box3(2.73,3.4,-1.05,1.05,-.78,.78,'#2a7d8a',stage===2?.92:.26);
+  for(let i=0;i<3;i++){if(!state.people[i])continue;const z=positions[i],y=levels[i];
+   line([[-5.65,y,z],[-3.08,0,0]],colors[i],stage===1?4:2.5,stage===1?.99:.46);
+   line([[3.08,0,0],[5.65,y,z]],colors[i],stage===2?4:2.5,stage===2?.99:.46);
+   marker([-5.7,y+.31,z],`TX ${'ABC'[i]}`,colors[i],`Transmitter ${'ABC'[i]} feeds the multiplexer.`);
+   marker([5.7,y+.31,z],`RX ${'ABC'[i]}`,colors[i],`The demultiplexer delivers stream ${'ABC'[i]} to its receiver.`);
+   for(let k=0;k<3;k++){
+    let x=-2.4+((t*1.4+k*1.65+i*.6)%4.8);
+    if(stage===1&&x>0.3)continue;if(stage===2&&x<-.4)continue;
+    box3(x,x+.27,-.17,.17,-.22,.22,colors[i],.99);
+   }
+   if(stage===1){let x=-5+((t*1.5+i*.45)%1.8);box3(x,x+.25,y-.14,y+.14,z-.12,z+.12,colors[i],.98)}
+   if(stage===2){let x=3.6+((t*1.5+i*.45)%1.6);box3(x,x+.25,y-.14,y+.14,z-.12,z+.12,colors[i],.98)}
+  }
+  marker([-3.04,1.42,0],'MUX','#67eff1','Multiplexer combines the active streams using shared-channel scheduling.');
+  marker([3.05,1.42,0],'DEMUX','#73c9ff','Demultiplexer recovers the individual output streams.');
+  label3([0,-1.36,0],'ONE SHARED PHYSICAL CHANNEL','#b6dcec',13);
+  if(stage===1){box3(-3.55,-2.63,-1.17,1.16,-.9,.88,'#60eee1',.12);label3([-3.02,-1.64,0],'INPUTS → MUX → ONE LINK','#69f4df',12)}
+  if(stage===2){box3(2.62,3.56,-1.17,1.16,-.9,.88,'#6dc7ff',.16);label3([3.08,-1.64,0],'ONE LINK → DEMUX → OUTPUTS','#8fd4ff',12)}
+ }
+}
+function sceneFdm(){
+ const n=state.nBands,guard=state.guard/100,y0=-1.55,span=4.3,stage=state.step;
+ const gap=span*guard/(n-1),band=span*(1-guard)/n;
+ planeFrame(-5.3,5.3,y0,y0+span,.35);
+ axis3([-5.45,y0,.5],[-5.45,y0+span+.38,.5],'FREQUENCY ↑');
+ axis3([-5.45,y0-.18,.5],[5.75,y0-.18,.5],'TIME →');
+ for(let i=0;i<n;i++){
+  let lo=y0+i*(band+gap),hi=lo+band,yy=(lo+hi)/2;
+  box3(-5.25,5.1,lo,hi,-.7,.35,colors[i],stage===0?.63:stage===1?.26:.25);
+  line([[-5.2,lo,-.71],[5.1,lo,-.71]],colors[i],1.6,.82);
+  line([[-5.2,hi,-.71],[5.1,hi,-.71]],colors[i],1.6,.82);
+  marker([-5.75,yy,.4],`USER ${i+1}`,colors[i],`Frequency channel ${i+1} stays in the same band through time.`);
+  if(stage>0){
+   let pts=[];for(let j=0;j<=90;j++){let x=-5.1+j*10.12/90,waveNum=2+i*1.2;pts.push([x,yy+.12*Math.sin((x+5.1)*waveNum+state.t*2),.43])}
+   line(pts,colors[i],stage===1?3.7:2.7,stage===1?1:.81);
+   if(stage===1){for(let p=0;p<3;p++){let x=-4.8+((state.t*1.9+p*3.4+i*.24)%9.7);box3(x,x+.25,yy-.14,yy+.14,.37,.63,colors[i],.94)}}
+  }
+  if(stage===2&&i<n-1&&gap>.02){let gy=hi+gap/2;box3(-5.05,4.92,hi+.01,hi+gap-.01,-.65,-.37,'#ecb96d',.18);line([[-5,gy,.59],[4.8,gy,.59]],'#ffd58c',2.3,.88,[5,5]);if(i===Math.floor((n-1)/2))marker([3.3,gy,.8],`GUARD ${state.guard}%`,'#ffe2a0','Reserved frequency gap: less adjacent-channel overlap, but less usable bandwidth.');}
+ }
+ if(stage===0){label3([0,y0+span+.68,0],`${n} RESERVED FREQUENCY REGIONS`,'#ebf5ff',13);label3([0,y0-.84,0],'BANDS REMAIN ASSIGNED THROUGH TIME','#a4e5e0',11)}
+ if(stage===1){label3([0,y0+span+.68,0],`${n} USERS TRANSMIT SIMULTANEOUSLY`,'#ebf5ff',13);let x=-5.2+(state.t*1.3%10.3);timeCursor(x,y0-.22,y0+span,.55,'#fff1a8')}
+ if(stage===2)label3([0,y0+span+.68,0],'GUARD BANDS SEPARATE ADJACENT CHANNELS','#ffe3b1',13);
+}
+function sceneTdm(){
+ const y0=-1.5,h=3.5,dx=10.8/16,stage=state.step;
+ axis3([-5.7,y0,.4],[5.86,y0,.4],'TIME →');
+ axis3([-5.67,y0,.4],[-5.67,y0+h+.32,.4],'SAME CHANNEL BANDWIDTH ↑');
+ for(let f=0;f<4;f++){
+  for(let s=0;s<4;s++){
+   let x0=-5.2+(f*4+s)*dx+.025,x1=x0+dx-.07,active=state.tdmUsers[s],focus=Math.floor(state.t*2%16)===f*4+s;
+   let opacity=stage===0&&f>0?.09:active?(focus?.91:.59):.17;
+   box3(x0,x1,y0+.04,y0+h,-.8,.45,active?colors[s]:'#243444',opacity);
+   if(stage===2&&!active){box3(x0,x1,y0+.05,y0+h,.46,.54,'#dd8397',.16);line([[x0,y0+.15,.65],[x1,y0+h-.15,.65]],'#ff92ab',2.0,.84);line([[x0,y0+h-.15,.65],[x1,y0+.15,.65]],'#ff92ab',2,.84)}
+   if(focus&&stage>0)box3(x0,x1,y0+.04,y0+h,.46,.55,'#fff5cb',.19);
+   label3([(x0+x1)/2,y0+h+.34,-.10],'ABCD'[s],active?colors[s]:'#a77e93',stage===0&&f>0?8:11);
+  }
+  let fx=-5.2+f*4*dx;line([[fx,y0-.18,.6],[fx,y0+h+.11,.6]],'#acd8eb',1.2,stage===0&&f>1?.23:.75,[5,5]);
+  label3([fx+2*dx,y0-.54,0],`FRAME ${f+1}`,stage===0&&f>0?'#60788e':'#b5d9e9',10);
+ }
+ line([[5.6,y0-.18,.6],[5.6,y0+h+.11,.6]],'#acd8eb',1.1,.62,[5,5]);
+ if(stage===0){planeFrame(-5.18,-5.18+4*dx,y0,y0+h,.75,'#7dffe9');label3([-5.2+2*dx,y0+h+.96,.4],'ONE FRAME: A → B → C → D','#8cf6e3',12)}
+ if(stage===1){for(let f=0;f<3;f++){for(let u=0;u<4;u++){let x0=-5.2+(f*4+u+.5)*dx,x1=x0+4*dx;line([[x0,y0+h+.65,.56],[x1,y0+h+.65,.56]],colors[u],1.4,.47,[4,5])}}label3([0,y0+h+1.2,0],'PERIODIC: SAME SLOT POSITION EACH FRAME','#d4fbff',12)}
+ if(stage===2){label3([0,y0+h+1.2,0],'USER B SILENT → RESERVED SLOTS STAY EMPTY','#ffb0c1',12);label3([0,y0-.97,0],'THE EMPTY SLOTS ARE NOT BORROWED','#ffc6d3',11)}
+ if(stage!==0){let x=-5.2+(state.t*2%16)*dx;timeCursor(x,y0-.24,y0+h+.4,.8,'#fff4b0')}
+}
+function sceneStdm(){
+ const a=computeTdm(),b=computeStdm(),dx=10.7/16,dh=1.04,stage=state.step;
+ if(stage===0){
+  label3([0,2.55,.5],'INPUT TRAFFIC · ARRIVALS PER USER AND FRAME','#d5f8ff',13);
+  for(let u=0;u<4;u++){
+   let y=1.5-u*1.04;marker([-5.75,y+.18,.15],`USER ${'ABCD'[u]}`,colors[u],`Packets arriving for user ${'ABCD'[u]} across four frames.`);
+   for(let f=0;f<4;f++){
+    let x=-4+f*2.5,count=state.traffic[u][f];
+    box3(x-.49,x+.45,y-.24,y-.17,-.5,.45,'#43627a',.36);
+    for(let k=0;k<count;k++)box3(x-.43+k*.3,x-.18+k*.3,y-.17,y+.32,-.43,.43,colors[u],.94);
+    label3([x,y+.52,.5],String(count),count?colors[u]:'#63899e',11);
+    if(u===3)label3([x,y-.62,.3],`FRAME ${f+1}`,'#a8cadb',11);
+   }
+  }
+  label3([0,-2.76,.65],'EDIT THE ARRIVAL MATRIX BELOW TO CHANGE QUEUED PACKETS','#7ce9d9',11);
+  return;
+ }
+ function row(slots,z,base,kind,col,highlight){
+  let on=0;
+  for(let f=0;f<4;f++){
+   for(let ss=0;ss<4;ss++){
+    const u=slots[f][ss],xx=-5.2+(f*4+ss)*dx,active=u>=0;
+    box3(xx+.025,xx+dx-.045,base,base+dh,z-.28,z+.27,active?colors[u]:'#273f52',highlight?(active?.86:.17):(active?.14:.07));
+    if(active)on++;
+    if(f*4+ss===Math.floor((state.t*2)%16)&&highlight)box3(xx,xx+dx,base+.04,base+dh,z+.28,z+.33,'#ffeeba',.23);
+    if(active&&highlight)label3([xx+dx*.48,base+dh+.11,z],'ABCD'[u],colors[u],9);
+    if(!active&&highlight&&stage===1){line([[xx+.08,base+.2,z+.35],[xx+dx-.1,base+dh-.18,z+.35]],'#ff9db3',1.8,.86)}
+   }
+   const fx=-5.2+f*dx*4;line([[fx,base-.1,z+.35],[fx,base+dh+.08,z+.35]],'#86acbf',1,.62,[3,4]);
+   label3([fx+dx*2,base-.37,z],`F${f+1}`,'#95b2c9',10);
+  }
+  label3([0,base+dh+.66,z],`${kind} · ${on}/16 SENT`,col,12);
+ }
+ row(a.slots,-.45,.50,'FIXED TDM','#90c6ff',stage===1);
+ row(b.slots,.55,-1.62,'STATISTICAL TDM','#76f9d6',stage===2);
+ let x=-5.2+(state.t*2%16)*dx;
+ if(stage===1){timeCursor(x,.44,1.73,-.12,'#fff5b3');label3([0,-2.62,.8],`${16-a.delivered} UNUSED / UNFILLED TDM SLOTS`,'#ffc4ce',11)}
+ if(stage===2){timeCursor(x,-1.74,-.35,.9,'#fff5b3');label3([0,-2.62,.8],`DYNAMIC ALLOCATION → ${b.delivered} PACKETS SENT`,'#8df3d8',12)}
+}
+function sceneWdm(){
+ const left=-3.55,right=3.55,t=state.t,stage=state.step;
+ const offset=i=>{let ang=i/8*Math.PI*2;return [.34*Math.cos(ang),.34*Math.sin(ang)]};
+ tubeX(left,right,0,0,.87,'#68c4dc',stage===1?.17:.10);
+ tubeX(left,right,0,0,1.02,'#4891b0',.035);
+ box3(-4.03,-3.57,-.89,.89,-.85,.85,'#28ada7',stage===0?.84:.30);
+ box3(3.57,4.03,-.89,.89,-.85,.85,'#28ada7',stage===2?.84:.30);
+ marker([-3.75,1.41,0],'OPTICAL MUX','#7bffe8','Combines independent optical wavelengths into one fiber.');
+ marker([3.76,1.41,0],'OPTICAL DEMUX','#8bd6ff','Separates optical wavelengths at the destination.');
+ if(state.edfa){box3(-.33,.32,-1.02,1.02,-1.05,1.05,'#e7b767',stage===1?.83:.18);marker([0,1.36,0],'EDFA','#ffe09a','In-line optical amplifier boosts all carriers simultaneously.')}else label3([0,1.46,0],'AMPLIFIER DISABLED','#849bb2',11);
+ for(let i=0;i<8;i++){
+  if(!state.wdmOn[i])continue;
+  let [yy,zz]=offset(i),ySrc=(3.5-i)*.60,zSrc=0;
+  line([[-6,ySrc,zSrc],[-3.77,yy,zz]],colors[i],stage===0?3.5:2.0,stage===0?.98:.35);
+  line([[3.77,yy,zz],[6,ySrc,zSrc]],colors[i],stage===2?3.5:2,stage===2?.98:.35);
+  let pts=[];
+  for(let j=0;j<=105;j++){let x=left+j*(right-left)/105,phase=(x-left)*7+state.t*3+i*.76;pts.push([x,yy+.105*Math.sin(phase),zz+.105*Math.cos(phase)])}
+  line(pts,colors[i],stage===1?3.5:2.2,stage===1?.97:.28);
+  if(stage===1){let xp=left+((t*1.35+i*.24)%7.1);box3(xp,xp+.17,yy-.135,yy+.135,zz-.135,zz+.135,colors[i],.98)}
+  if(stage===0){let xp=-5.7+((t*.8+i*.14)%1.5);box3(xp,xp+.22,ySrc-.12,ySrc+.12,-.14,.14,colors[i],.9)}
+  if(stage===2){let xp=4+((t*1+i*.14)%1.6);box3(xp,xp+.22,ySrc-.12,ySrc+.12,-.14,.14,colors[i],.9)}
+  marker([-6.2,ySrc+.19,zSrc],`${1550+i} nm`,colors[i],`Carrier ${i+1}: ${1550+i} nm; illustrative line rate 2.5 Gbit/s.`);
+  label3([6.14,ySrc+.17,zSrc],`CH ${i+1}`,colors[i],10);
+ }
+ const active=state.wdmOn.filter(Boolean).length;
+ if(stage===0){box3(-4.16,-3.48,-1.06,1.04,-.96,.97,'#67f7dc',.11);label3([0,-1.64,0],`${active} INDEPENDENT OPTICAL INPUTS → MULTIPLEXER`,'#7cf2e0',12)}
+ if(stage===1){box3(-2.74,2.74,-.73,.73,-.75,.75,'#6bd3ec',.055);label3([0,-1.64,0],`${active} WAVELENGTHS COEXIST INSIDE ONE FIBER`,'#d5edff',12)}
+ if(stage===2){box3(3.49,4.16,-1.06,1.04,-.96,.97,'#8fd8ff',.12);label3([0,-1.64,0],`DEMULTIPLEXER → ${active} SEPARATE OUTPUTS`,'#9ad9ff',12)}
+}
+function sceneCdma(){
+ const data=getCdma(),stage=state.step,xL=-5.1,dx=10.2/8;
+ const rows=[['S CHIPS',data.S,colors[0],1.25,-.34],['T CHIPS',data.T,colors[1],-.02,0],['S + T',data.mixed,colors[2],-1.30,.34]];
+ for(let [label,values,col,baseline,z] of rows){
+  if(stage===0&&label==='S + T')continue;
+  const emphasis=(stage===0&&label!=='S + T')||(stage>0&&label==='S + T');
+  line([[xL-.14,baseline,z],[5.25,baseline,z]],'#8bafc5',2,emphasis?.84:.32);
+  label3([-6.13,baseline+.2,z],label,emphasis?col:'#7991a2',11);
+  for(let k=0;k<8;k++){
+   let x0=xL+k*dx+.07,x1=x0+dx-.14,v=values[k],y=baseline+v*.34,hi=Math.max(baseline+.035,y),lo=Math.min(baseline-.035,y);
+   box3(x0,x1,lo,hi,z-.28,z+.27,v===0?'#365166':col,emphasis?(k===Math.floor((state.t*2)%8)?.98:.77):.14);
+   if(label==='S + T')label3([x0+dx/2,-2.10,z],String(k+1),'#8aa5b9',10);
+   if(stage===2&&k===Math.floor((state.t*2)%8)&&label==='S + T')line([[x0,baseline-.62,z+.37],[x0,baseline+.76,z+.37]],'#ffeca6',2,.86,[3,4]);
+  }
+ }
+ label3([0,2.22,0],`S BIT ${state.bits[0]}     ·     T BIT ${state.bits[1]}`,'#dcefff',13);
+ if(stage===0){label3([0,-2.56,.3],'A 0 INVERTS ALL EIGHT CHIPS · A 1 USES THE CODE','#94ecdf',11)}
+ if(stage===1){label3([0,-2.56,.3],'S + T = CHIP-BY-CHIP ARITHMETIC SUM','#b5a6ff',12)}
+ if(stage===2){
+  const code=state.receiver?(state.orthogonal?baseT:baseS):baseS;
+  let products=data.mixed.map((v,k)=>v*code[k]),result=state.receiver?data.corrT:data.corrS;
+  let z=1.12,base=-2.14;
+  for(let k=0;k<8;k++){
+   const x0=xL+k*dx+.14,v=products[k];
+   box3(x0,x0+dx-.23,base,base+v*.19,z-.17,z+.16,v>=0?'#6fe2be':'#ee899f',.87);
+  }
+  label3([-6.05,-2.1,z],'R×CODE','#e6f2ff',10);
+  label3([0,-2.83,z],`(Σ PRODUCTS) / 8 = ${result.toFixed(2)} → ${Math.abs(result)===1?`BIT ${result>0?1:0}`:'AMBIGUOUS'}`,'#9cf7e7',12);
+ }
+}
+function sceneSpread(){
+ const t=state.t,y0=-1.6,span=4.1,dx=10.3/12,stage=state.step;
+ axis3([-5.35,y0,.6],[5.75,y0,.6],'TIME →');
+ axis3([-5.35,y0,.6],[-5.35,y0+span+.4,.6],'FREQUENCY ↑');
+ for(let i=0;i<=6;i++){let y=y0+i*span/6;line([[-5.12,y,-.5],[5.3,y,-.5]],'#4c7496',1,stage===0?.70:.41);label3([-5.65,y,.6],`F${i}`,'#8aafc3',9)}
+ for(let j=0;j<=12;j++){let x=-5.1+j*dx;line([[x,y0,-.5],[x,y0+span,-.5]],'#345471',.8,stage===0?.63:.32)}
+ if(stage===0){
+  box3(-5.05,5.1,y0+.02,y0+span-.03,-.48,.27,'#5c9ab8',.055);
+  label3([0,y0+span+.72,.1],'ONE TIME–FREQUENCY RESOURCE MAP','#d7f8ff',12);
+  label3([0,y0-.84,.6],'HORIZONTAL = TIME · VERTICAL = FREQUENCY','#83e6e0',11);
+  return;
+ }
+ if(state.spreadKind==='dsss'){
+  box3(-5.05,5.1,y0+.21,y0+span-.2,-.46,.23,colors[0],.14);
+  let bits=baseS.map((x,i)=>x*(i%2===0?1:-1));
+  for(let k=0;k<24;k++){let x=-5.04+k*10.12/24,ycenter=y0+span/2,bandOffset=bits[k%8]*(span*.26);box3(x+.02,x+10.12/24-.03,ycenter+bandOffset-.24,ycenter+bandOffset+.24,-.4,.34,colors[0],.57)}
+  label3([0,y0+span+.72,.1],'DSSS: FAST CHIPS OCCUPY A BROAD FREQUENCY RANGE','#c7fff7',12);
+ }else{
+  let seq=state.hopPattern?[5,2,4,1,3,0,2,5,1,4,0,3]:[0,4,2,5,1,3,5,0,4,1,3,2];
+  for(let k=0;k<12;k++){let x=-5.03+k*dx,y=y0+(seq[k]+.5)*span/6;box3(x+.035,x+dx-.035,y-.19,y+.19,-.55,.37,colors[0],.78);if(k>0){let yprev=y0+(seq[k-1]+.5)*span/6;line([[x-.02,yprev,.4],[x+.02,y,.4]],'#f5da9b',1.3,.77,[3,4])}}
+  label3([0,y0+span+.72,.1],'FHSS: CARRIER JUMPS BETWEEN FREQUENCY CHANNELS','#c7fff7',12);
+ }
+ let x=-5.04+((t*1.9)%10.14);timeCursor(x,y0-.2,y0+span+.24,.76,'#ffedb1');
+}
+function sceneSonet(){
+ const stage=state.step,count=state.oc<=12?state.oc:12,group=state.oc<=12?1:state.oc/12;
+ const unitWidth=10.5/count,y0=-1.55,top=2.26,z0=-.56,z1=.65;
+ for(let i=0;i<count;i++){
+  let x0=-5.25+i*unitWidth+.032,x1=x0+unitWidth-.064;
+  box3(x0,x1,y0,top,z0,z1,colors[i%5],stage===0?.78:.61);
+  for(let f=1;f<=3;f++){let y=y0+(top-y0)*f/4;line([[x0,y,z1+.03],[x1,y,z1+.03]],'#d5ecfa',.75,.42)}
+  if(count<=12)label3([(x0+x1)/2,top+.32,.2],count===1?'STS-1':String(i+1),'#b8dbe9',10);
+ }
+ box3(-5.45,5.45,y0-.22,y0-.16,z0-.2,z1+.13,'#447ba0',.45);
+ if(stage>0){let x=-5.22+(state.t*1.1%10.5);timeCursor(x,y0-.25,top+.36,z1+.27,'#ffe5a3')}
+ if(stage===0){label3([0,top+.85,0],`OC-${state.oc} / STS-${state.oc} = ${(state.oc*51.84).toFixed(2)} Mbit/s`,'#d9f6ff',13);label3([0,y0-.86,0],state.oc===1?'ONE SYNCHRONIZED TRANSPORT UNIT':'SYNCHRONIZED TRANSPORT RATE UNITS','#a5efea',12)}
+ if(stage===1){label3([0,top+.85,0],`${state.oc} × 51.84 Mbit/s UNITS`,'#d9f6ff',13);label3([0,y0-.90,0],`OC-${state.oc} = ${(state.oc*51.84).toFixed(2)} Mbit/s`,'#aceee2',12)}
+ if(stage===2){
+  const stm={3:1,9:3,12:4,18:6,24:8,48:16,96:32,192:64,768:256}[state.oc];
+  label3([0,top+.85,0],`OC-${state.oc} / STS-${state.oc}${stm?'  =  STM-'+stm:''}`,'#d9f6ff',13);
+  label3([0,y0-.85,0],`LINE RATE ${(state.oc*51.84).toFixed(2)} Mbit/s`,'#7bf8e0',12);
+  label3([-3.95,y0-1.80,1.10],'LEGACY T1: 1.544 Mbit/s','#efbf85',10);
+  label3([3.65,y0-1.80,1.10],'LEGACY E1: 2.048 Mbit/s','#9ab8ff',10);
+ }
+ if(stage===1&&state.oc>12)label3([0,y0-1.33,0],`12 GROUPS × ${group} BASE UNITS (CONCEPTUAL)`,'#a5bbd0',11);
+}
+function draw(){if(!ctx)return;viewCamera=cameraBasis();sceneElements=[];sceneLabels=[];hits=[];const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#0d2337');bg.addColorStop(.66,'#092032');bg.addColorStop(1,'#071422');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ // Ambient diagram atmosphere / reference floor.
+ let lg=ctx.createRadialGradient(W*.45,H*.48,H*.03,W*.45,H*.48,H*.72);lg.addColorStop(0,'#1a54611e');lg.addColorStop(1,'#08152500');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);
+ grid3();switch(state.mode){case 0:sceneIntro();break;case 1:sceneFdm();break;case 2:sceneTdm();break;case 3:sceneStdm();break;case 4:sceneWdm();break;case 5:sceneCdma();break;case 6:sceneSpread();break;case 7:sceneSonet();break;}renderScene();
+ // Front-layer 2D frame markers and time indication.
+ ctx.font='11px Inter,system-ui';ctx.fillStyle='#88a9be';ctx.fillText('PERSPECTIVE VIEW · MODEL NOT TO SCALE',18,H-48);ctx.textAlign='right';ctx.fillStyle='#6487a1';ctx.fillText('3D ORBIT ACTIVE',W-18,H-48);ctx.textAlign='left';}
+function resize(){const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;dpr=Math.min(window.devicePixelRatio||1,2);W=rect.width;H=rect.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+let dragging=false, moved=false,pointer={x:0,y:0};canvas.addEventListener('pointerdown',e=>{dragging=true;moved=false;pointer={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{const rect=canvas.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;if(dragging){let dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;orbit.yaw=clamp(orbit.yaw+dx*.008,-3.14,3.14);orbit.pitch=clamp(orbit.pitch+dy*.007,-1.25,1.25);pointer={x:e.clientX,y:e.clientY};$('tooltip').style.display='none';draw()}else{let h=hits.find(h=>Math.abs(h.x-mx)<h.rx&&Math.abs(h.y-my)<h.ry);if(h){canvas.style.cursor='pointer';const tt=$('tooltip');tt.textContent=h.description;tt.style.display='block';tt.style.left=clamp(mx+15,8,rect.width-270)+'px';tt.style.top=clamp(my+15,8,rect.height-90)+'px';hovered=h}else{canvas.style.cursor='grab';$('tooltip').style.display='none';hovered=null}}});
+canvas.addEventListener('pointerup',e=>{if(!moved){const rect=canvas.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;const h=hits.find(h=>Math.abs(h.x-mx)<h.rx&&Math.abs(h.y-my)<h.ry);if(h){state.focus=h.label;const tt=$('tooltip');tt.textContent=h.description;tt.style.display='block';tt.style.left=clamp(mx+15,8,rect.width-270)+'px';tt.style.top=clamp(my+15,8,rect.height-90)+'px'}}dragging=false});canvas.addEventListener('pointercancel',()=>dragging=false);canvas.addEventListener('pointerleave',()=>{if(!dragging)$('tooltip').style.display='none'});
+canvas.addEventListener('wheel',e=>{e.preventDefault();orbit.dist=clamp(orbit.dist*Math.exp(e.deltaY*.0009),9.2,46);draw()},{passive:false});canvas.addEventListener('dblclick',()=>{resetCamera();draw()});
+function playback(delta){state.t+=delta;draw();if(state.mode===5||state.mode===3||state.mode===2||state.mode===4){const now=Math.floor(state.t*2);if(now%3===0&&now!==playback.lastCount){playback.lastCount=now;updateMetrics()}}}
+let frameAccum=0;function frame(ts){if(!lastTick)lastTick=ts;let dt=Math.min(.08,(ts-lastTick)/1000);lastTick=ts;frameAccum+=dt;if(state.play&&!document.hidden&&frameAccum>=1/30){playback(frameAccum);frameAccum=0}else if(frameAccum>.5)frameAccum=0;requestAnimationFrame(frame)}
+$('playBtn').onclick=()=>{state.play=!state.play;$('playBtn').textContent=state.play?'Ⅱ':'▶';$('playBtn').title=state.play?'Pause animation':'Play animation'};
+$('stepBtn').onclick=()=>{state.play=false;$('playBtn').textContent='▶';playback(.50)};
+$('resetCam').onclick=()=>{resetCamera();draw()};
+$('prevStep').onclick=()=>chooseStep(Math.max(0,state.step-1));$('nextStep').onclick=nextStep;
+$('helpBtn').onclick=()=>$('helpModal').classList.add('show');$('closeHelp').onclick=()=>$('helpModal').classList.remove('show');$('helpModal').addEventListener('click',e=>{if(e.target===$('helpModal'))$('helpModal').classList.remove('show')});
+document.addEventListener('keydown',e=>{const tag=document.activeElement&&document.activeElement.tagName;if(e.key==='Escape')$('helpModal').classList.remove('show');if(['INPUT','TEXTAREA'].includes(tag))return;if(e.key>='1'&&e.key<='8'&&!e.ctrlKey&&!e.metaKey){setMode(+e.key-1)}if(e.code==='Space'&&!e.repeat&&tag!=='BUTTON'){e.preventDefault();$('playBtn').click()}if(e.key==='ArrowRight'&&e.altKey)nextStep();if(e.key==='ArrowLeft'&&e.altKey){chooseStep(Math.max(0,state.step-1))}});
+if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){state.play=false;$('playBtn').textContent='▶'}
+window.addEventListener('resize',resize);if(window.ResizeObserver){new ResizeObserver(resize).observe($('view'))}
+applyStepConfiguration();resetCamera();nav();updateUI();resize();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

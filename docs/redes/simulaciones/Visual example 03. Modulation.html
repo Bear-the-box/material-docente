@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Digital Encoding & QAM 3D Explorer</title>
+<style>
+  :root{
+    --bg:#f5f8fc; --panel:#ffffff; --ink:#0f2348; --muted:#5d6b82;
+    --blue:#1f6feb; --orange:#f28c28; --green:#1f9d55; --purple:#7a4dd8;
+    --grid:#d9e2ef; --danger:#d53f3f;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  header{
+    flex:0 0 auto;
+    padding:12px 20px 10px;background:linear-gradient(135deg,#123d78,#1d5e9e);
+    color:#fff;box-shadow:0 2px 8px #0002
+  }
+  header h1{margin:0;font-size:clamp(24px,3vw,42px);letter-spacing:.2px}
+  header p{margin:6px 0 0;font-size:clamp(13px,1.4vw,18px);opacity:.95}
+  .app{
+    flex:1 1 auto;min-height:0;
+    display:grid;grid-template-columns:minmax(0,1fr) 350px;
+    gap:12px;padding:12px;overflow:hidden;
+  }
+  .main{
+    display:grid;grid-template-rows:minmax(0,1fr) auto;
+    gap:10px;min-width:0;min-height:0;overflow:hidden;
+  }
+  .card{background:var(--panel);border:1px solid #dbe4ef;border-radius:16px;box-shadow:0 8px 24px #16324a10}
+  .viewer{position:relative;overflow:hidden;min-height:0}
+  #cv{display:block;width:100%;height:100%;min-height:0;cursor:grab}
+  #cv:active{cursor:grabbing}
+  .overlay{
+    position:absolute;left:14px;top:14px;max-width:calc(100% - 28px);
+    background:#ffffffdc;backdrop-filter:blur(5px);
+    border:1px solid #dbe4ef;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.35
+  }
+  .legend{display:flex;flex-wrap:wrap;gap:7px 14px;align-items:center;margin-top:8px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+  .blue{background:var(--blue)} .orange{background:var(--orange)} .green{background:var(--green)} .purple{background:var(--purple)}
+  .gray{background:#8190a7}
+  .explain{padding:10px 14px}
+  .explain h2,.side h2{margin:0 0 9px;font-size:20px}
+  .formula{font-family:Cambria Math,serif;background:#f0f5fb;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:18px}
+  .side{
+    display:flex;flex-direction:column;gap:10px;
+    min-height:0;overflow-y:auto;padding-right:2px;
+  }
+  .controls,.selector,.readout{padding:12px}
+  .control{margin:8px 0}
+  label{display:flex;justify-content:space-between;gap:12px;font-weight:650;font-size:14px}
+  input[type=range]{width:100%;margin-top:7px}
+  select,button,input[type=text]{
+    width:100%;padding:9px 10px;border:1px solid #cbd7e6;border-radius:9px;background:#fff;color:var(--ink);font:inherit
+  }
+  input[type=text]{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.8px}
+  button{cursor:pointer;font-weight:700;background:#edf4ff}
+  button:hover{background:#e1ecff}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:13px}
+  .checks label{justify-content:flex-start;font-weight:500}
+  .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;font-size:14px}
+  .kv b{font-variant-numeric:tabular-nums;text-align:right}
+  .pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#e8f2ff;color:#194f91;font-weight:750}
+  .note{font-size:13px;color:var(--muted);line-height:1.45}
+  .callout{
+    margin-top:10px;border-left:4px solid var(--orange);background:#fff7ec;padding:9px 10px;border-radius:8px;font-size:13px;line-height:1.4
+  }
+  .hidden{display:none!important}
+  .subhead{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#708099;font-weight:800;margin:10px 0 6px}
+  .bitChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .bitChip{
+    width:36px;height:36px;border:1px solid #cbd7e6;border-radius:9px;background:#f7faff;color:var(--ink);
+    display:flex;align-items:center;justify-content:center;font-weight:800;cursor:pointer
+  }
+  .bitChip.active{outline:3px solid #ffe0b6;background:#fff7ec;border-color:#f5ad54}
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}
+  .presets button{padding:6px 4px;font:700 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .constBox{
+    position:relative;width:100%;aspect-ratio:1;border:1px solid #d7e1ee;border-radius:12px;
+    overflow:hidden;background:#fbfdff;margin-top:9px
+  }
+  #constellationCanvas{display:block;width:100%;height:100%;cursor:crosshair}
+  .miniStat{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:12px;color:var(--muted)}
+  @media (max-width:980px){
+    body{overflow:auto}
+    .app{display:block;overflow:visible}
+    .main{display:block;overflow:visible}
+    .viewer{height:62vh;min-height:360px}
+    .explain{margin-top:10px}
+    .side{display:grid;grid-template-columns:1fr 1fr;overflow:visible;margin-top:10px}
+  }
+  @media (max-width:650px){
+    .side{display:flex}
+  }
+  @media (min-width:981px) and (max-height:760px){
+    header{padding:8px 16px 7px}
+    header h1{font-size:26px}
+    header p{font-size:13px;margin-top:3px}
+    .app{gap:8px;padding:8px;grid-template-columns:minmax(0,1fr) 330px}
+    .main,.side{gap:8px}
+    .explain{padding:7px 10px}
+    .explain h2,.side h2{font-size:17px;margin-bottom:5px}
+    .formula{padding:5px 8px;margin:4px 0;font-size:15px}
+    .note,.callout{font-size:11.5px}
+    .controls,.selector,.readout{padding:9px}
+    .control{margin:5px 0}
+    .constBox{max-height:230px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Digital Encoding & QAM — 3D Live Explorer</h1>
+  <p>Compare one-bit line coding with multi-bit QAM while keeping the same live physical-signal view.</p>
+</header>
+
+<div class="app">
+  <section class="main">
+    <div class="card viewer">
+      <canvas id="cv"></canvas>
+      <div class="overlay">
+        <div id="overlayHelp"><b>Drag</b> to rotate · <b>Wheel</b> to zoom</div>
+        <div id="legend" class="legend"></div>
+      </div>
+    </div>
+
+    <div class="card explain">
+      <h2 id="explainTitle">What you are seeing</h2>
+      <div id="formula" class="formula"></div>
+      <div id="explainText" class="note"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card controls">
+      <h2>Live controls</h2>
+
+      <div class="control">
+        <label>Encoding / modulation mode</label>
+        <select id="modeSelect">
+          <option value="nrz">NRZ — 1 bit/symbol</option>
+          <option value="rz">RZ — 1 bit/symbol</option>
+          <option value="manchester">Manchester — 1 bit/symbol</option>
+          <option value="diffmanchester">Differential Manchester — 1 bit/symbol</option>
+          <option value="qam" selected>QAM — multiple bits/symbol</option>
+        </select>
+      </div>
+
+      <div id="qamControls">
+        <div class="control">
+          <label>Bits per symbol <span id="bpsPill" class="pill">4</span></label>
+          <select id="bpsSelect">
+            <option value="2">2 bits → 4‑QAM</option>
+            <option value="4" selected>4 bits → 16‑QAM</option>
+            <option value="6">6 bits → 64‑QAM</option>
+            <option value="8">8 bits → 256‑QAM</option>
+          </select>
+        </div>
+
+        <div class="control">
+          <label>I level <span id="ival" class="pill">+3</span></label>
+          <input id="iRange" type="range" min="-3" max="3" step="2" value="3">
+        </div>
+
+        <div class="control">
+          <label>Q level <span id="qval" class="pill">+1</span></label>
+          <input id="qRange" type="range" min="-3" max="3" step="2" value="1">
+        </div>
+
+        <div class="control">
+          <label>Carrier cycles in view <span id="fval">7</span></label>
+          <input id="fRange" type="range" min="2" max="14" step="1" value="7">
+        </div>
+
+        <div class="control">
+          <label>QAM view</label>
+          <select id="qamViewSelect">
+            <option value="all" selected>All components</option>
+            <option value="i">I component only</option>
+            <option value="q">Q component only</option>
+            <option value="rf">Combined RF only</option>
+            <option value="iq">I/Q phasor only</option>
+            <option value="custom">Custom selection</option>
+          </select>
+        </div>
+
+        <div id="qamChecks" class="checks">
+          <label><input id="showI" type="checkbox" checked> I component</label>
+          <label><input id="showQ" type="checkbox" checked> Q component</label>
+          <label><input id="showRF" type="checkbox" checked> Combined RF</label>
+          <label><input id="showTrail" type="checkbox" checked> I/Q trajectory</label>
+          <label><input id="showVector" type="checkbox" checked> I/Q phasor</label>
+          <label><input id="showCursor" type="checkbox" checked> Moving cursor</label>
+        </div>
+      </div>
+
+      <div id="lineControls" class="hidden">
+        <div id="diffPrevControl" class="control hidden">
+          <label>Level before first bit</label>
+          <select id="prevLevelSelect">
+            <option value="1" selected>High (+)</option>
+            <option value="-1">Low (−)</option>
+          </select>
+        </div>
+        <div class="checks">
+          <label><input id="showBoundaries" type="checkbox" checked> Symbol boundaries</label>
+          <label><input id="showLabels" type="checkbox" checked> Bit labels</label>
+        </div>
+      </div>
+
+      <div class="control">
+        <label>Animation speed <span id="sval">1.0×</span></label>
+        <input id="speedRange" type="range" min="0" max="2.5" step="0.1" value="1">
+      </div>
+
+      <div class="row2" style="margin-top:10px">
+        <button id="resetBtn" type="button">Reset view</button>
+        <button id="autoBtn" type="button">Auto-cycle: Off</button>
+      </div>
+    </div>
+
+    <div class="card selector">
+      <div id="qamSelector">
+        <h2 id="constTitle">16‑QAM symbol selector</h2>
+        <div id="constNote" class="note">Click a constellation point. Each point represents one 4-bit symbol.</div>
+        <div class="constBox">
+          <canvas id="constellationCanvas"></canvas>
+        </div>
+        <div class="miniStat"><span>I → horizontal</span><span>Q → vertical</span></div>
+      </div>
+
+      <div id="lineSelector" class="hidden">
+        <h2>Bit sequence</h2>
+        <div class="note">Each bit occupies exactly one symbol interval. Click a bit to inspect it.</div>
+        <div class="control">
+          <input id="lineBitsInput" type="text" value="10110010" maxlength="24" inputmode="numeric" aria-label="Bit sequence">
+        </div>
+        <div class="presets">
+          <button type="button" data-bits="10110010">10110010</button>
+          <button type="button" data-bits="11110000">11110000</button>
+          <button type="button" data-bits="110100">110100</button>
+        </div>
+        <div id="bitChips" class="bitChips"></div>
+      </div>
+    </div>
+
+    <div class="card readout">
+      <h2>Current symbol</h2>
+      <div id="readout" class="kv"></div>
+      <div id="teachingCallout" class="callout"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const cc = document.getElementById('constellationCanvas');
+  const cctx = cc.getContext('2d');
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+
+  let yaw = -0.72, pitch = 0.38, zoom = 1.0;
+  let dragging = false, lastX = 0, lastY = 0;
+  let mode = 'qam';
+  let bitsPerSymbol = 4;
+  let qamLevels = [];
+  let I = 3, Q = 1;
+  let cycles = 7, speed = 1, phaseAnim = 0;
+  let auto = false, autoTimer = 0;
+
+  let bitSequence = '10110010';
+  let lineIndex = 0;
+  let lineProgress = 0;
+  let diffPrevLevel = 1;
+
+  const els = {
+    modeSelect: document.getElementById('modeSelect'),
+    qamControls: document.getElementById('qamControls'),
+    qamViewSelect: document.getElementById('qamViewSelect'),
+    lineControls: document.getElementById('lineControls'),
+    qamSelector: document.getElementById('qamSelector'),
+    lineSelector: document.getElementById('lineSelector'),
+    diffPrevControl: document.getElementById('diffPrevControl'),
+    bpsSelect: document.getElementById('bpsSelect'),
+    bpsPill: document.getElementById('bpsPill'),
+    iRange: document.getElementById('iRange'),
+    qRange: document.getElementById('qRange'),
+    ival: document.getElementById('ival'),
+    qval: document.getElementById('qval'),
+    fRange: document.getElementById('fRange'),
+    fval: document.getElementById('fval'),
+    speedRange: document.getElementById('speedRange'),
+    sval: document.getElementById('sval'),
+    showI: document.getElementById('showI'),
+    showQ: document.getElementById('showQ'),
+    showRF: document.getElementById('showRF'),
+    showTrail: document.getElementById('showTrail'),
+    showVector: document.getElementById('showVector'),
+    showCursor: document.getElementById('showCursor'),
+    showBoundaries: document.getElementById('showBoundaries'),
+    showLabels: document.getElementById('showLabels'),
+    prevLevelSelect: document.getElementById('prevLevelSelect'),
+    resetBtn: document.getElementById('resetBtn'),
+    autoBtn: document.getElementById('autoBtn'),
+    constTitle: document.getElementById('constTitle'),
+    constNote: document.getElementById('constNote'),
+    lineBitsInput: document.getElementById('lineBitsInput'),
+    bitChips: document.getElementById('bitChips'),
+    readout: document.getElementById('readout'),
+    teachingCallout: document.getElementById('teachingCallout'),
+    explainTitle: document.getElementById('explainTitle'),
+    formula: document.getElementById('formula'),
+    explainText: document.getElementById('explainText'),
+    legend: document.getElementById('legend'),
+    overlayHelp: document.getElementById('overlayHelp')
+  };
+
+  const modeInfo = {
+    nrz: {
+      name: 'NRZ',
+      formula: '1 → +V &nbsp;&nbsp;&nbsp; 0 → −V',
+      text: 'NRZ represents each bit using one constant signal level during the whole symbol interval. It is simple and bandwidth-efficient, but long runs without transitions make clock recovery difficult.',
+      callout: '<b>1 bit = 1 symbol.</b> The receiver decides the bit from the signal level.',
+      sync: 'No'
+    },
+    rz: {
+      name: 'RZ',
+      formula: '1 → +V then 0 &nbsp;&nbsp;&nbsp; 0 → −V then 0',
+      text: 'Return-to-Zero uses a positive or negative pulse and then returns to zero before the symbol finishes. The extra transition improves timing information, but requires more bandwidth.',
+      callout: '<b>1 bit = 1 symbol.</b> Each symbol contains a pulse and a return to zero.',
+      sync: 'Better timing, but not guaranteed'
+    },
+    manchester: {
+      name: 'Manchester',
+      formula: '0 → Low→High &nbsp;&nbsp;&nbsp; 1 → High→Low',
+      text: 'Manchester always changes level in the middle of every bit. The direction of that mid-bit transition represents the data, giving the signal self-synchronization.',
+      callout: '<b>1 bit = 1 symbol.</b> Every symbol has a middle transition, so the clock is embedded in the waveform.',
+      sync: 'Yes'
+    },
+    diffmanchester: {
+      name: 'Differential Manchester',
+      formula: '0 → transition at start &nbsp;&nbsp;&nbsp; 1 → no transition at start',
+      text: 'Differential Manchester always transitions in the middle. The bit value is determined by whether the signal changes at the start of the symbol, so interpretation depends on the previous signal state.',
+      callout: '<b>1 bit = 1 symbol.</b> Data is encoded by change/no-change relative to the previous level.',
+      sync: 'Yes'
+    }
+  };
+
+  function fmt(n){ return (n > 0 ? '+' : '') + n; }
+  function gray(n){ return n ^ (n >> 1); }
+  function bin(n, width){ return n.toString(2).padStart(width, '0'); }
+
+  function buildQamLevels(){
+    const perAxis = 2 ** (bitsPerSymbol / 2);
+    qamLevels = Array.from({length: perAxis}, (_, k) => -(perAxis - 1) + 2 * k);
+    const max = qamLevels[qamLevels.length - 1];
+    I = max;
+    Q = qamLevels.find(v => v > 0) ?? max;
+
+    els.iRange.min = qamLevels[0];
+    els.iRange.max = max;
+    els.iRange.step = 2;
+    els.iRange.value = I;
+
+    els.qRange.min = qamLevels[0];
+    els.qRange.max = max;
+    els.qRange.step = 2;
+    els.qRange.value = Q;
+  }
+
+  function qamOrder(){ return 2 ** bitsPerSymbol; }
+
+  function currentQamBits(){
+    const ib = bitsPerSymbol / 2;
+    const ii = qamLevels.indexOf(I);
+    const qi = qamLevels.indexOf(Q);
+    if(ii < 0 || qi < 0) return ''.padStart(bitsPerSymbol, '-');
+    return bin(gray(qi), ib) + bin(gray(ii), ib);
+  }
+
+  function sanitizeBits(v){
+    const clean = (v || '').replace(/[^01]/g, '').slice(0, 24);
+    return clean || '0';
+  }
+
+  function buildBitChips(){
+    els.bitChips.innerHTML = '';
+    [...bitSequence].forEach((b, idx) => {
+      const d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'bitChip' + (idx === lineIndex ? ' active' : '');
+      d.textContent = b;
+      d.title = `Symbol ${idx + 1}`;
+      d.addEventListener('click', () => {
+        lineIndex = idx;
+        lineProgress = idx;
+        updateUI();
+      });
+      els.bitChips.appendChild(d);
+    });
+  }
+
+  function resizeConstellation(){
+    const r = cc.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(r.width * DPR));
+    const h = Math.max(1, Math.floor(r.height * DPR));
+    if(cc.width !== w) cc.width = w;
+    if(cc.height !== h) cc.height = h;
+  }
+
+  function drawConstellation(){
+    if(mode !== 'qam') return;
+    resizeConstellation();
+    const W = cc.width / DPR, H = cc.height / DPR;
+    cctx.setTransform(DPR,0,0,DPR,0,0);
+    cctx.clearRect(0,0,W,H);
+    cctx.fillStyle = '#fbfdff';
+    cctx.fillRect(0,0,W,H);
+
+    const pad = 24;
+    const n = qamLevels.length;
+    const maxAbs = Math.max(...qamLevels.map(Math.abs));
+    const sx = (W - 2 * pad) / (2 * maxAbs || 1);
+    const sy = (H - 2 * pad) / (2 * maxAbs || 1);
+    const x0 = W / 2, y0 = H / 2;
+
+    cctx.strokeStyle = '#d7e1ee';
+    cctx.lineWidth = 1;
+    for(const lv of qamLevels){
+      const x = x0 + lv * sx;
+      const y = y0 - lv * sy;
+      cctx.beginPath(); cctx.moveTo(x, pad/2); cctx.lineTo(x, H-pad/2); cctx.stroke();
+      cctx.beginPath(); cctx.moveTo(pad/2, y); cctx.lineTo(W-pad/2, y); cctx.stroke();
+    }
+
+    cctx.strokeStyle = '#53657e';
+    cctx.lineWidth = 1.5;
+    cctx.beginPath(); cctx.moveTo(pad/2, y0); cctx.lineTo(W-pad/2, y0); cctx.stroke();
+    cctx.beginPath(); cctx.moveTo(x0, pad/2); cctx.lineTo(x0, H-pad/2); cctx.stroke();
+
+    const axisBits = bitsPerSymbol / 2;
+    for(let qi = 0; qi < n; qi++){
+      for(let ii = 0; ii < n; ii++){
+        const lvI = qamLevels[ii], lvQ = qamLevels[qi];
+        const x = x0 + lvI * sx, y = y0 - lvQ * sy;
+        const selected = lvI === I && lvQ === Q;
+
+        cctx.beginPath();
+        cctx.fillStyle = selected ? '#f28c28' : '#527da9';
+        cctx.arc(x, y, selected ? 5.5 : (n >= 16 ? 2.3 : n >= 8 ? 3 : 4), 0, Math.PI*2);
+        cctx.fill();
+
+        if(selected){
+          cctx.strokeStyle = '#f6c98f';
+          cctx.lineWidth = 5;
+          cctx.beginPath(); cctx.arc(x,y,9,0,Math.PI*2); cctx.stroke();
+          cctx.fillStyle = '#0f2348';
+          cctx.font = '700 11px Segoe UI,Arial';
+          const bits = bin(gray(qi), axisBits) + bin(gray(ii), axisBits);
+          cctx.fillText(bits, Math.min(W-55,x+9), Math.max(13,y-8));
+        } else if(qamOrder() <= 16){
+          cctx.fillStyle = '#314a6d';
+          cctx.font = '600 9px Segoe UI,Arial';
+          const bits = bin(gray(qi), axisBits) + bin(gray(ii), axisBits);
+          cctx.fillText(bits, x+5, y-4);
+        }
+      }
+    }
+
+    cctx.fillStyle = '#1f6feb';
+    cctx.font = '700 11px Segoe UI,Arial';
+    cctx.fillText('I →', W-30, y0-6);
+    cctx.fillStyle = '#1f9d55';
+    cctx.fillText('Q ↑', x0+6, 13);
+  }
+
+  cc.addEventListener('click', e => {
+    if(mode !== 'qam') return;
+    const rect = cc.getBoundingClientRect();
+    const W = rect.width, H = rect.height;
+    const pad = 24;
+    const maxAbs = Math.max(...qamLevels.map(Math.abs));
+    const sx = (W - 2*pad) / (2*maxAbs || 1);
+    const sy = (H - 2*pad) / (2*maxAbs || 1);
+    const x0 = W/2, y0 = H/2;
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+
+    let best = null, bestD = Infinity;
+    for(const lvI of qamLevels){
+      for(const lvQ of qamLevels){
+        const x = x0 + lvI*sx, y = y0 - lvQ*sy;
+        const d = (mx-x)**2 + (my-y)**2;
+        if(d < bestD){ bestD = d; best = [lvI,lvQ]; }
+      }
+    }
+    if(best){
+      I = best[0]; Q = best[1];
+      els.iRange.value = I; els.qRange.value = Q;
+      updateUI();
+    }
+  });
+
+  function setQamViewPreset(value){
+    const map = {
+      all:    {i:true,  q:true,  rf:true,  trail:true,  vector:true,  cursor:true},
+      i:      {i:true,  q:false, rf:false, trail:false, vector:false, cursor:true},
+      q:      {i:false, q:true,  rf:false, trail:false, vector:false, cursor:true},
+      rf:     {i:false, q:false, rf:true,  trail:false, vector:false, cursor:true},
+      iq:     {i:false, q:false, rf:false, trail:true,  vector:true,  cursor:true}
+    };
+    const p = map[value];
+    if(!p) return;
+    els.showI.checked = p.i;
+    els.showQ.checked = p.q;
+    els.showRF.checked = p.rf;
+    els.showTrail.checked = p.trail;
+    els.showVector.checked = p.vector;
+    els.showCursor.checked = p.cursor;
+  }
+
+  function syncQamViewToCustom(){
+    const all = els.showI.checked && els.showQ.checked && els.showRF.checked &&
+                els.showTrail.checked && els.showVector.checked && els.showCursor.checked;
+    if(all) els.qamViewSelect.value = 'all';
+    else els.qamViewSelect.value = 'custom';
+  }
+
+  function updateModePanels(){
+    const isQam = mode === 'qam';
+    els.qamControls.classList.toggle('hidden', !isQam);
+    els.qamSelector.classList.toggle('hidden', !isQam);
+    els.lineControls.classList.toggle('hidden', isQam);
+    els.lineSelector.classList.toggle('hidden', isQam);
+    els.diffPrevControl.classList.toggle('hidden', mode !== 'diffmanchester');
+
+    if(isQam){
+      els.overlayHelp.innerHTML = '<b>Drag</b> to rotate freely · <b>Wheel</b> to zoom · <b>Click constellation</b> to select a symbol';
+      els.autoBtn.textContent = 'Auto-cycle: ' + (auto ? 'On' : 'Off');
+      els.legend.innerHTML =
+        '<span><i class="dot blue"></i>I component</span>' +
+        '<span><i class="dot green"></i>Q component</span>' +
+        '<span><i class="dot orange"></i>Combined RF signal</span>' +
+        '<span><i class="dot purple"></i>I/Q phasor</span>';
+    } else {
+      els.overlayHelp.innerHTML = '<b>Drag</b> to rotate freely · <b>Wheel</b> to zoom · <b>Click constellation</b> to select a symbol';
+      els.autoBtn.textContent = 'Playback: ' + (auto ? 'On' : 'Off');
+      els.legend.innerHTML =
+        '<span><i class="dot blue"></i>Encoded physical signal</span>' +
+        '<span><i class="dot orange"></i>Current symbol</span>' +
+        '<span><i class="dot gray"></i>Symbol boundaries</span>';
+    }
+  }
+
+  function updateUI(){
+    bitsPerSymbol = Number(els.bpsSelect.value);
+    cycles = Number(els.fRange.value);
+    speed = Number(els.speedRange.value);
+    diffPrevLevel = Number(els.prevLevelSelect.value);
+
+    els.bpsPill.textContent = bitsPerSymbol;
+    els.ival.textContent = fmt(I);
+    els.qval.textContent = fmt(Q);
+    els.fval.textContent = cycles;
+    els.sval.textContent = speed.toFixed(1) + '×';
+
+    updateModePanels();
+
+    if(mode === 'qam'){
+      const order = qamOrder();
+      els.constTitle.textContent = `${order}‑QAM symbol selector`;
+      els.constNote.textContent = `Click a constellation point. Each point represents one ${bitsPerSymbol}-bit symbol.`;
+
+      const mag = Math.hypot(I,Q);
+      const ph = Math.atan2(Q,I) * 180 / Math.PI;
+      els.readout.innerHTML =
+        `<span>Modulation</span><b>${order}‑QAM</b>` +
+        `<span>Bits / symbol</span><b>${bitsPerSymbol}</b>` +
+        `<span>Current bits</span><b>${currentQamBits()}</b>` +
+        `<span>I</span><b>${fmt(I)}</b>` +
+        `<span>Q</span><b>${fmt(Q)}</b>` +
+        `<span>Magnitude √(I²+Q²)</span><b>${mag.toFixed(2)}</b>` +
+        `<span>Phase atan2(Q,I)</span><b>${ph.toFixed(1)}°</b>`;
+
+      els.teachingCallout.innerHTML =
+        `<b>${order}‑QAM:</b> one symbol represents <b>${bitsPerSymbol} bits</b>. ` +
+        `I and Q select one constellation point; together they create one RF waveform.`;
+
+      els.explainTitle.textContent = `${order}‑QAM: several bits in one symbol`;
+      els.formula.innerHTML = `s(t) = I · cos(2πf<sub>c</sub>t) − Q · sin(2πf<sub>c</sub>t)`;
+      els.explainText.innerHTML =
+        `The selected ${bitsPerSymbol}-bit group chooses one of <b>${order} possible symbols</b>. ` +
+        `The symbol is represented by one I value and one Q value. These two orthogonal components are combined into ` +
+        `<b>one transmitted physical RF signal</b>. Higher-order QAM carries more bits per symbol, but its constellation points are closer and therefore more sensitive to noise.`;
+
+      drawConstellation();
+    } else {
+      const info = modeInfo[mode];
+      lineIndex = Math.max(0, Math.min(lineIndex, bitSequence.length - 1));
+      buildBitChips();
+
+      const currentBit = bitSequence[lineIndex] || '0';
+      const props = lineSymbolProperties(mode, currentBit, lineIndex);
+
+      els.readout.innerHTML =
+        `<span>Encoding</span><b>${info.name}</b>` +
+        `<span>Bits / symbol</span><b>1</b>` +
+        `<span>Current bit</span><b>${currentBit}</b>` +
+        `<span>Symbol</span><b>${lineIndex + 1} / ${bitSequence.length}</b>` +
+        `<span>Signal action</span><b>${props.short}</b>` +
+        `<span>Self-synchronization</span><b>${info.sync}</b>`;
+
+      els.teachingCallout.innerHTML = info.callout;
+      els.explainTitle.textContent = `${info.name}: one bit per symbol`;
+      els.formula.innerHTML = info.formula;
+      els.explainText.innerHTML = info.text;
+    }
+  }
+
+  function levelBeforeDiffIndex(idx){
+    let level = diffPrevLevel;
+    for(let k=0;k<idx;k++){
+      const bit = bitSequence[k];
+      if(bit === '0') level *= -1; // transition at start
+      level *= -1;                // mandatory mid-bit transition
+    }
+    return level;
+  }
+
+  function lineSymbolProperties(whichMode, bit, idx){
+    if(whichMode === 'nrz') return {short: bit === '1' ? 'High level' : 'Low level'};
+    if(whichMode === 'rz') return {short: bit === '1' ? '+ pulse → 0' : '− pulse → 0'};
+    if(whichMode === 'manchester') return {short: bit === '1' ? 'High → Low' : 'Low → High'};
+    const before = levelBeforeDiffIndex(idx);
+    return {
+      short: bit === '0'
+        ? `Start transition (${before > 0 ? 'H' : 'L'}→${before > 0 ? 'L' : 'H'})`
+        : 'No transition at start'
+    };
+  }
+
+  function lineSegments(){
+    const bits = [...bitSequence];
+    const segs = [];
+    let prev = diffPrevLevel;
+
+    function add(x1,x2,y){ segs.push({x1,x2,y}); }
+
+    for(let k=0;k<bits.length;k++){
+      const b = bits[k];
+      if(mode === 'nrz'){
+        add(k,k+1,b === '1' ? 1 : -1);
+      } else if(mode === 'rz'){
+        add(k,k+0.5,b === '1' ? 1 : -1);
+        add(k+0.5,k+1,0);
+      } else if(mode === 'manchester'){
+        if(b === '0'){ add(k,k+0.5,-1); add(k+0.5,k+1,1); }
+        else { add(k,k+0.5,1); add(k+0.5,k+1,-1); }
+      } else if(mode === 'diffmanchester'){
+        let first = prev;
+        if(b === '0') first *= -1; // transition at start
+        const second = -first;     // always transition at center
+        add(k,k+0.5,first);
+        add(k+0.5,k+1,second);
+        prev = second;
+      }
+    }
+    return segs;
+  }
+
+  function setMode(newMode){
+    mode = newMode;
+    auto = false;
+    autoTimer = 0;
+    lineProgress = lineIndex;
+    if(mode === 'qam'){
+      buildQamLevels();
+    }
+    updateUI();
+    queueResize();
+  }
+
+  els.modeSelect.addEventListener('change', () => setMode(els.modeSelect.value));
+
+  els.qamViewSelect.addEventListener('change', () => {
+    if(els.qamViewSelect.value !== 'custom'){
+      setQamViewPreset(els.qamViewSelect.value);
+    }
+  });
+
+  els.bpsSelect.addEventListener('change', () => {
+    bitsPerSymbol = Number(els.bpsSelect.value);
+    buildQamLevels();
+    updateUI();
+  });
+
+  els.iRange.addEventListener('input', () => {
+    I = Number(els.iRange.value);
+    updateUI();
+  });
+  els.qRange.addEventListener('input', () => {
+    Q = Number(els.qRange.value);
+    updateUI();
+  });
+  els.fRange.addEventListener('input', () => {
+    cycles = Number(els.fRange.value);
+    updateUI();
+  });
+  els.speedRange.addEventListener('input', () => {
+    speed = Number(els.speedRange.value);
+    updateUI();
+  });
+  els.prevLevelSelect.addEventListener('change', () => {
+    diffPrevLevel = Number(els.prevLevelSelect.value);
+    updateUI();
+  });
+
+  ['showI','showQ','showRF','showTrail','showVector','showCursor'].forEach(id => {
+    els[id].addEventListener('change', () => syncQamViewToCustom());
+  });
+  ['showBoundaries','showLabels'].forEach(id => {
+    els[id].addEventListener('change', () => {});
+  });
+
+  els.lineBitsInput.addEventListener('input', () => {
+    const pos = els.lineBitsInput.selectionStart;
+    bitSequence = sanitizeBits(els.lineBitsInput.value);
+    els.lineBitsInput.value = bitSequence;
+    try{ els.lineBitsInput.setSelectionRange(Math.min(pos,bitSequence.length),Math.min(pos,bitSequence.length)); }catch(_){}
+    lineIndex = Math.min(lineIndex, bitSequence.length - 1);
+    lineProgress = lineIndex;
+    updateUI();
+  });
+
+  document.querySelectorAll('[data-bits]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      bitSequence = btn.dataset.bits;
+      els.lineBitsInput.value = bitSequence;
+      lineIndex = 0;
+      lineProgress = 0;
+      updateUI();
+    });
+  });
+
+  els.resetBtn.addEventListener('click', () => {
+    yaw = -0.72; pitch = 0.38; zoom = 1;
+  });
+
+  els.autoBtn.addEventListener('click', () => {
+    auto = !auto;
+    autoTimer = 0;
+    if(mode !== 'qam') lineProgress = lineIndex;
+    updateModePanels();
+  });
+
+  cv.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener('mouseup', () => dragging = false);
+  window.addEventListener('mousemove', e => {
+    if(!dragging) return;
+    yaw += (e.clientX-lastX)*0.008;
+    pitch += (e.clientY-lastY)*0.008;
+    pitch = Math.max(-1.25, Math.min(1.25, pitch));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom *= Math.exp(-e.deltaY*0.001);
+    zoom = Math.max(.5, Math.min(2.3, zoom));
+  }, {passive:false});
+  cv.addEventListener('touchstart', e => {
+    if(e.touches.length === 1){ dragging = true; lastX=e.touches[0].clientX; lastY=e.touches[0].clientY; }
+  }, {passive:true});
+  cv.addEventListener('touchmove', e => {
+    if(!dragging || e.touches.length !== 1) return;
+    yaw += (e.touches[0].clientX-lastX)*0.008;
+    pitch += (e.touches[0].clientY-lastY)*0.008;
+    pitch = Math.max(-1.25, Math.min(1.25, pitch));
+    lastX=e.touches[0].clientX; lastY=e.touches[0].clientY;
+  }, {passive:true});
+  cv.addEventListener('touchend', () => dragging=false);
+
+  let resizeQueued = false;
+  function resize(){
+    resizeQueued = false;
+    const viewer = cv.parentElement;
+    const r = viewer.getBoundingClientRect();
+    const newW = Math.max(1, Math.floor(r.width * DPR));
+    const newH = Math.max(1, Math.floor(r.height * DPR));
+    if(cv.width !== newW) cv.width = newW;
+    if(cv.height !== newH) cv.height = newH;
+    resizeConstellation();
+  }
+  function queueResize(){
+    if(resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(resize);
+  }
+  window.addEventListener('resize', queueResize, {passive:true});
+  window.addEventListener('orientationchange', queueResize, {passive:true});
+  requestAnimationFrame(() => {
+    resize();
+    setTimeout(queueResize,100);
+    setTimeout(queueResize,500);
+  });
+
+  function rot(p){
+    let [x,y,z] = p;
+    const cy=Math.cos(yaw), sy=Math.sin(yaw);
+    const x1=cy*x+sy*z, z1=-sy*x+cy*z;
+    const cp=Math.cos(pitch), sp=Math.sin(pitch);
+    const y2=cp*y-sp*z1, z2=sp*y+cp*z1;
+    return [x1,y2,z2];
+  }
+
+  function proj(p){
+    const [x,y,z] = rot(p);
+    const W=cv.width/DPR, H=cv.height/DPR;
+    const focal=850*zoom, cam=18;
+    const k=focal/(cam-z);
+    return [W/2+x*k/3.1, H/2-y*k/3.1, k];
+  }
+
+  function line3(a,b,color,width=1,alpha=1,dash=[]){
+    const A=proj(a), B=proj(b);
+    ctx.save(); ctx.globalAlpha=alpha; ctx.strokeStyle=color; ctx.lineWidth=width; ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.stroke(); ctx.restore();
+  }
+
+  function poly3(arr,color,width=2,alpha=1){
+    if(arr.length<2) return;
+    ctx.save(); ctx.globalAlpha=alpha; ctx.strokeStyle=color; ctx.lineWidth=width; ctx.beginPath();
+    let p=proj(arr[0]); ctx.moveTo(p[0],p[1]);
+    for(let i=1;i<arr.length;i++){ p=proj(arr[i]); ctx.lineTo(p[0],p[1]); }
+    ctx.stroke(); ctx.restore();
+  }
+
+  function text3(txt,p,color='#203555',size=12,align='left'){
+    const P=proj(p);
+    ctx.save(); ctx.fillStyle=color; ctx.font=`600 ${size}px Segoe UI,Arial`; ctx.textAlign=align;
+    ctx.fillText(txt,P[0]+(align==='left'?5:0),P[1]-5); ctx.restore();
+  }
+
+  function drawTimeAxisLabel(){
+    const W=cv.width/DPR, H=cv.height/DPR;
+    const y = H - 40;
+    const x1 = 28, x2 = Math.min(W - 28, 180);
+
+    ctx.save();
+    ctx.strokeStyle = '#223a5e';
+    ctx.fillStyle = '#223a5e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x1,y);
+    ctx.lineTo(x2,y);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x2,y);
+    ctx.lineTo(x2-9,y-5);
+    ctx.lineTo(x2-9,y+5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.font = '700 13px Segoe UI,Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('time', x1, y-8);
+    ctx.font = '500 10px Segoe UI,Arial';
+    ctx.fillStyle = '#6a7a90';
+    ctx.fillText('reference direction', x1+38, y-8);
+    ctx.restore();
+  }
+
+  function sphere2D(p,r,color){
+    const P=proj(p);
+    ctx.save(); ctx.fillStyle=color; ctx.beginPath(); ctx.arc(P[0],P[1],r,0,Math.PI*2); ctx.fill(); ctx.restore();
+  }
+
+  function background(){
+    const W=cv.width/DPR, H=cv.height/DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ctx.clearRect(0,0,W,H);
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#fbfdff'); g.addColorStop(1,'#eef4fb');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    return [W,H];
+  }
+
+  function drawQamScene(){
+    const [W,H] = background();
+
+    for(let x=-8;x<=8;x+=1) line3([x,-3.8,-4],[x,-3.8,4],'#cdd9e8',1,.55);
+    for(let z=-4;z<=4;z+=1) line3([-8,-3.8,z],[8,-3.8,z],'#cdd9e8',1,.55);
+
+    line3([-8,0,0],[8,0,0],'#223a5e',2,1);
+    line3([0,-4,0],[0,4,0],'#223a5e',2,1);
+    line3([0,0,-4],[0,0,4],'#223a5e',2,1);
+    text3('I axis',[0,3.8,0],'#1f6feb',13);
+    text3('Q axis',[0,0,3.8],'#1f9d55',13);
+
+    const norm = Math.max(1, Math.max(...qamLevels.map(Math.abs)));
+    const sy = I/norm*2.7, sz = Q/norm*2.7;
+    line3([-7.2,0,0],[-7.2,sy,0],'#1f6feb',4,.9);
+    line3([-7.2,sy,0],[-7.2,sy,sz],'#1f9d55',4,.9);
+    line3([-7.2,0,0],[-7.2,sy,sz],'#7a4dd8',5,1);
+    sphere2D([-7.2,sy,sz],6,'#7a4dd8');
+    text3(`symbol ${currentQamBits()}`,[-7.2,sy,sz],'#5a34a5',13);
+
+    const N=280, arrI=[], arrQ=[], arrTrail=[], arrRF=[];
+    for(let n=0;n<N;n++){
+      const u=n/(N-1), x=-6.4+12.8*u;
+      const ang=phaseAnim+u*cycles*Math.PI*2;
+      const iv=(I/norm)*Math.cos(ang)*2.2;
+      const qv=-(Q/norm)*Math.sin(ang)*2.2;
+      arrI.push([x,iv,2.8]);
+      arrQ.push([x,-2.6,qv]);
+      arrTrail.push([x,iv,qv]);
+      const rf=((I/norm)*Math.cos(ang)-(Q/norm)*Math.sin(ang))*1.65;
+      arrRF.push([x,rf,-3.0]);
+    }
+
+    if(els.showI.checked) poly3(arrI,'#1f6feb',3,1);
+    if(els.showQ.checked) poly3(arrQ,'#1f9d55',3,1);
+    if(els.showTrail.checked) poly3(arrTrail,'#7a4dd8',2.6,.9);
+    if(els.showRF.checked) poly3(arrRF,'#f28c28',4,1);
+
+    if(els.showI.checked) text3('I·cos(ωt)',[-6.2,3.0,2.8],'#1f6feb',13);
+    if(els.showQ.checked) text3('−Q·sin(ωt)',[-6.2,-2.35,2.5],'#1f9d55',13);
+    if(els.showRF.checked) text3('one combined RF signal',[-6.1,3.1,-3.0],'#d06d09',13);
+
+    // A moving time cursor makes it explicit that every visible component evolves together.
+    const cursorU = ((phaseAnim / (Math.PI*2)) % 1 + 1) % 1;
+    const cursorX = -6.4 + 12.8*cursorU;
+    const cursorAng = phaseAnim + cursorU*cycles*Math.PI*2;
+    const cursorI = (I/norm)*Math.cos(cursorAng)*2.2;
+    const cursorQ = -(Q/norm)*Math.sin(cursorAng)*2.2;
+    const cursorRF = ((I/norm)*Math.cos(cursorAng)-(Q/norm)*Math.sin(cursorAng))*1.65;
+
+    if(els.showCursor.checked){
+      line3([cursorX,-3.55,-3.5],[cursorX,3.55,3.5],'#f28c28',2,.45,[5,5]);
+      if(els.showI.checked) sphere2D([cursorX,cursorI,2.8],6,'#1f6feb');
+      if(els.showQ.checked) sphere2D([cursorX,-2.6,cursorQ],6,'#1f9d55');
+      if(els.showRF.checked) sphere2D([cursorX,cursorRF,-3.0],7,'#f28c28');
+      if(els.showTrail.checked) sphere2D([cursorX,cursorI,cursorQ],6,'#7a4dd8');
+    }
+
+    // Instantaneous phasor moves continuously with carrier phase.
+    if(els.showVector.checked){
+      const a=phaseAnim;
+      const iv=(I/norm)*Math.cos(a)*2.2;
+      const qv=-(Q/norm)*Math.sin(a)*2.2;
+      line3([2.6,0,0],[2.6,iv,0],'#1f6feb',5,1);
+      line3([2.6,iv,0],[2.6,iv,qv],'#1f9d55',5,1);
+      line3([2.6,0,0],[2.6,iv,qv],'#7a4dd8',6,1);
+      sphere2D([2.6,iv,qv],6,'#7a4dd8');
+      text3('instantaneous I/Q phasor',[2.6,iv,qv],'#5a34a5',12);
+    }
+
+    drawTimeAxisLabel();
+
+    ctx.save();
+    ctx.fillStyle='#0f2348'; ctx.font='700 14px Segoe UI,Arial';
+    ctx.fillText(`${qamOrder()}‑QAM: ${bitsPerSymbol} bits/symbol`,16,H-22);
+    ctx.restore();
+  }
+
+  function drawLineScene(){
+    const [W,H] = background();
+    const N = bitSequence.length;
+    const xLeft=-7.2, xRight=7.2, span=xRight-xLeft;
+    const mapX = t => xLeft + span*(t/N);
+    const amp = 2.3;
+
+    // Flat teaching plane and axes.
+    for(let i=0;i<=N;i++){
+      const x=mapX(i);
+      if(els.showBoundaries.checked) line3([x,-3,0],[x,3,0],'#aab8ca',1,.65,[4,4]);
+    }
+    line3([xLeft,0,0],[xRight,0,0],'#53657e',2,1);
+    line3([xLeft,-3,0],[xLeft,3,0],'#53657e',2,1);
+    text3('+V',[xLeft,amp,0],'#1f6feb',12);
+    text3('0',[xLeft,0,0],'#53657e',12);
+    text3('−V',[xLeft,-amp,0],'#1f6feb',12);
+
+    // Highlight selected/current symbol.
+    const sel = auto ? Math.floor(lineProgress) % N : lineIndex;
+    const x1 = mapX(sel), x2 = mapX(sel+1);
+    const P1=proj([x1,3,0]), P2=proj([x2,3,0]), P3=proj([x2,-3,0]), P4=proj([x1,-3,0]);
+    ctx.save();
+    ctx.fillStyle='rgba(242,140,40,.10)';
+    ctx.beginPath();ctx.moveTo(P1[0],P1[1]);ctx.lineTo(P2[0],P2[1]);ctx.lineTo(P3[0],P3[1]);ctx.lineTo(P4[0],P4[1]);ctx.closePath();ctx.fill();
+    ctx.restore();
+
+    if(els.showLabels.checked){
+      [...bitSequence].forEach((b,i)=>{
+        text3(b,[mapX(i+0.5),2.85,0],'#0f2348',13,'center');
+      });
+    }
+
+    // Build step waveform with explicit vertical transitions.
+    const segs=lineSegments();
+    let prevEnd=null, prevY=null;
+    for(const s of segs){
+      const xa=mapX(s.x1), xb=mapX(s.x2), y=s.y*amp;
+      if(prevEnd !== null && Math.abs(xa-prevEnd)<1e-9 && prevY !== y){
+        line3([xa,prevY,0],[xa,y,0],'#1f6feb',4,1);
+      }
+      line3([xa,y,0],[xb,y,0],'#1f6feb',4,1);
+      prevEnd=xb; prevY=y;
+    }
+
+    // Extra visual cue for mandatory mid-bit transitions.
+    if(mode === 'manchester' || mode === 'diffmanchester'){
+      for(let i=0;i<N;i++){
+        const xm=mapX(i+0.5);
+        sphere2D([xm,0,0],3.5,'#7a4dd8');
+      }
+      text3('mid-bit transition',[mapX(Math.min(N-0.5,1.5)), -2.8,0],'#7a4dd8',11);
+    }
+
+    // Playback/current-symbol cursor.
+    const cursorT = auto ? (lineProgress % N) : (lineIndex + 0.5);
+    const cursorX = mapX(cursorT);
+    line3([cursorX,-3.1,0],[cursorX,3.1,0],'#f28c28',3,.95);
+    text3('current',[cursorX,3.15,0],'#d06d09',11,'center');
+
+    drawTimeAxisLabel();
+
+    ctx.save();
+    ctx.fillStyle='#0f2348';ctx.font='700 14px Segoe UI,Arial';
+    ctx.fillText(`${modeInfo[mode].name}: 1 bit/symbol`,16,H-22);
+    ctx.restore();
+  }
+
+  function drawScene(){
+    if(mode === 'qam') drawQamScene();
+    else drawLineScene();
+  }
+
+  let last=performance.now();
+  function tick(now){
+    const dt=(now-last)/1000;
+    last=now;
+    phaseAnim += dt*speed*2.2;
+
+    if(auto){
+      if(mode === 'qam'){
+        autoTimer += dt * Math.max(.1,speed);
+        if(autoTimer > 1.0){
+          autoTimer=0;
+          const n=qamLevels.length;
+          let ii=qamLevels.indexOf(I), qi=qamLevels.indexOf(Q);
+          let flat=qi*n+ii;
+          flat=(flat+1)%(n*n);
+          qi=Math.floor(flat/n); ii=flat%n;
+          I=qamLevels[ii]; Q=qamLevels[qi];
+          els.iRange.value=I; els.qRange.value=Q;
+          updateUI();
+        }
+      } else {
+        lineProgress += dt * Math.max(.15,speed);
+        if(lineProgress >= bitSequence.length) lineProgress %= bitSequence.length;
+        const idx=Math.floor(lineProgress)%bitSequence.length;
+        if(idx !== lineIndex){
+          lineIndex=idx;
+          updateUI();
+        }
+      }
+    }
+
+    drawScene();
+    if(mode === 'qam') drawConstellation();
+    requestAnimationFrame(tick);
+  }
+
+  buildQamLevels();
+  setQamViewPreset('all');
+  buildBitChips();
+  updateUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

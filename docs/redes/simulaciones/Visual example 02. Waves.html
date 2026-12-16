@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>3D Signal Explorer — Wave Properties & Data</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#11182b;
+    --panel2:#17203a;
+    --text:#eef4ff;
+    --muted:#aab7d1;
+    --accent:#7dd3fc;
+    --accent2:#c4b5fd;
+    --ok:#86efac;
+    --warn:#fde68a;
+    --danger:#fca5a5;
+    --border:rgba(255,255,255,.12);
+    --shadow:0 18px 55px rgba(0,0,0,.35);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  body{overflow-x:hidden}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  .app{
+    min-height:100vh;
+    display:grid;
+    grid-template-rows:auto 1fr;
+  }
+  header{
+    padding:14px 18px;
+    border-bottom:1px solid var(--border);
+    background:rgba(11,16,32,.94);
+    backdrop-filter:blur(12px);
+    position:sticky;top:0;z-index:20;
+  }
+  .header-row{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1800px;margin:auto;
+  }
+  .title-wrap{min-width:0}
+  h1{font-size:clamp(19px,2vw,28px);margin:0;line-height:1.15}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:4px}
+  .header-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .btn{
+    border:1px solid var(--border);
+    background:var(--panel2);
+    color:var(--text);
+    border-radius:12px;
+    padding:9px 12px;
+    min-height:38px;
+  }
+  .btn:hover{filter:brightness(1.12)}
+  .btn.primary{background:linear-gradient(135deg,rgba(125,211,252,.22),rgba(196,181,253,.22));border-color:rgba(125,211,252,.45)}
+  .main{
+    min-height:0;
+    display:grid;
+    grid-template-columns:minmax(0,1.65fr) minmax(330px,.85fr);
+    gap:14px;
+    padding:14px;
+    max-width:1800px;
+    width:100%;
+    margin:0 auto;
+  }
+  .viewer-panel,.controls{
+    background:linear-gradient(180deg,rgba(23,32,58,.92),rgba(17,24,43,.96));
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    min-width:0;
+  }
+  .viewer-panel{
+    position:relative;
+    min-height:620px;
+    overflow:hidden;
+  }
+  #canvas{
+    display:block;
+    width:100%;
+    height:100%;
+    min-height:620px;
+    touch-action:none;
+    background:
+      radial-gradient(circle at 24% 18%,rgba(125,211,252,.08),transparent 32%),
+      radial-gradient(circle at 74% 38%,rgba(196,181,253,.08),transparent 34%),
+      #0a1020;
+  }
+  .viewer-overlay{
+    position:absolute;left:14px;top:14px;z-index:2;
+    display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 28px);
+    pointer-events:none;
+  }
+  .chip{
+    pointer-events:auto;
+    padding:7px 10px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    background:rgba(8,13,27,.72);
+    color:var(--muted);
+    font-size:12px;
+    backdrop-filter:blur(8px);
+  }
+  .chip strong{color:var(--text);font-weight:650}
+  .legend{
+    position:absolute;left:14px;bottom:14px;z-index:2;
+    display:grid;gap:6px;padding:10px 12px;
+    border:1px solid var(--border);border-radius:14px;background:rgba(8,13,27,.74);
+    backdrop-filter:blur(8px);font-size:12px;color:var(--muted);
+  }
+  .legend-row{display:flex;align-items:center;gap:8px}
+  .swatch{width:18px;height:3px;border-radius:999px;background:var(--accent)}
+  .swatch.mod{background:var(--accent2)}
+  .swatch.axis{background:#dbeafe}
+  .hint{
+    position:absolute;right:14px;bottom:14px;z-index:2;
+    max-width:280px;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:rgba(8,13,27,.74);
+    color:var(--muted);font-size:12px;line-height:1.45;backdrop-filter:blur(8px);
+  }
+  .controls{
+    overflow:auto;
+    padding:14px;
+    max-height:calc(100vh - 100px);
+  }
+  .section{
+    border:1px solid var(--border);
+    background:rgba(8,13,27,.34);
+    border-radius:16px;
+    padding:13px;
+    margin-bottom:12px;
+  }
+  .section:last-child{margin-bottom:0}
+  .section h2{font-size:14px;margin:0 0 10px}
+  .section p{font-size:12px;color:var(--muted);line-height:1.45;margin:7px 0}
+  .field{display:grid;gap:6px;margin:10px 0}
+  .field label{font-size:12px;color:var(--muted)}
+  .field-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+  .value{
+    min-width:78px;text-align:right;
+    color:var(--text);font-variant-numeric:tabular-nums;font-size:12px;
+  }
+  select,input[type="text"]{
+    width:100%;
+    background:#0c1427;
+    color:var(--text);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:9px 10px;
+  }
+  input[type="range"]{width:100%;accent-color:#93c5fd}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .toggle-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .toggle{
+    display:flex;align-items:center;gap:7px;
+    padding:8px 9px;border:1px solid var(--border);border-radius:10px;background:#0c1427;color:var(--muted);font-size:12px;
+  }
+  .toggle input{accent-color:#93c5fd}
+  .metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .metric{
+    border:1px solid var(--border);border-radius:12px;padding:9px;background:#0c1427;
+  }
+  .metric .k{font-size:11px;color:var(--muted)}
+  .metric .v{font-size:15px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .explain{
+    border-left:3px solid var(--accent);
+    padding:10px 11px;
+    background:rgba(125,211,252,.07);
+    border-radius:10px;
+    margin-top:10px;
+  }
+  .explain h3{font-size:13px;margin:0 0 5px}
+  .explain div{font-size:12px;line-height:1.48;color:var(--muted)}
+  .notice{
+    padding:9px 10px;border-radius:10px;border:1px solid rgba(253,230,138,.28);
+    background:rgba(253,230,138,.06);color:#fef3c7;font-size:11px;line-height:1.45;
+  }
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .tab{
+    padding:7px 9px;border:1px solid var(--border);border-radius:999px;background:#0c1427;color:var(--muted);font-size:11px
+  }
+  .tab.active{color:var(--text);border-color:rgba(125,211,252,.45);background:rgba(125,211,252,.12)}
+  .small-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .small-actions .btn{font-size:12px;padding:8px 10px;min-height:34px}
+  .footer-note{font-size:11px;color:var(--muted);line-height:1.45;margin-top:8px}
+  @media (max-width: 1040px){
+    .main{grid-template-columns:1fr}
+    .controls{max-height:none;overflow:visible}
+    .viewer-panel,#canvas{min-height:560px}
+  }
+  @media (max-width: 680px){
+    header{padding:11px 10px}
+    .header-row{align-items:flex-start;flex-direction:column}
+    .header-actions{width:100%;justify-content:flex-start}
+    .main{padding:8px;gap:8px}
+    .viewer-panel,#canvas{min-height:500px}
+    .two,.toggle-grid,.metric-grid{grid-template-columns:1fr}
+    .hint{display:none}
+    .legend{font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="header-row">
+      <div class="title-wrap">
+        <h1>3D Signal Explorer</h1>
+        <div class="subtitle">Explore amplitude, frequency, period, wavelength, phase and propagation speed — visually and interactively.</div>
+      </div>
+      <div class="header-actions">
+        <button class="btn" id="resetViewBtn">Reset 3D view</button>
+        <button class="btn" id="resetSignalBtn">Reset signal</button>
+        <button class="btn primary" id="playPauseBtn">Pause animation</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="viewer-panel">
+      <canvas id="canvas" aria-label="Interactive 3D signal visualization"></canvas>
+
+      <div class="viewer-overlay">
+        <div class="chip">Input: <strong id="inputChip">Hello! (speech-like)</strong></div>
+        <div class="chip">Selected concept: <strong id="conceptChip">Amplitude</strong></div>
+        <div class="chip">Drag to rotate · Wheel to zoom</div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-row"><span class="swatch"></span> Original signal</div>
+        <div class="legend-row"><span class="swatch mod"></span> Modified signal</div>
+        <div class="legend-row"><span class="swatch axis"></span> 3D axes / guide grid</div>
+      </div>
+
+      <div class="hint">
+        <strong style="color:var(--text)">How to read the 3D view</strong><br>
+        X = propagation distance, Y = instantaneous amplitude, Z = time. The surface shows how the same signal appears at different positions and times.
+      </div>
+    </section>
+
+    <aside class="controls">
+      <section class="section">
+        <h2>1. Choose the input signal</h2>
+
+        <div class="field">
+          <label for="preset">Signal preset</label>
+          <select id="preset">
+            <option value="hello">Hello! — speech-like example</option>
+            <option value="tone">Pure tone</option>
+            <option value="chirp">Frequency sweep</option>
+            <option value="pulse">Digital-like pulse train</option>
+            <option value="text">Custom text pattern</option>
+          </select>
+        </div>
+
+        <div class="field" id="textFieldWrap">
+          <label for="customText">Text used to shape the example signal</label>
+          <input type="text" id="customText" value="Hello!" maxlength="40">
+        </div>
+
+        <div class="two">
+          <button class="btn" id="speakBtn">Speak text</button>
+          <button class="btn" id="audioBtn">Play synthetic signal</button>
+        </div>
+
+        <div class="notice">
+          For speech, a real voice contains many frequencies at once. This tool uses a simplified speech-like waveform so the effect of each property stays easy to see. “Frequency” acts like a pitch scale for the whole signal.
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>2. Modify one wave property</h2>
+        <div class="tabs" id="conceptTabs">
+          <button class="tab active" data-concept="amplitude">Amplitude</button>
+          <button class="tab" data-concept="frequency">Frequency</button>
+          <button class="tab" data-concept="period">Period</button>
+          <button class="tab" data-concept="wavelength">Wavelength</button>
+          <button class="tab" data-concept="phase">Phase</button>
+          <button class="tab" data-concept="speed">Propagation speed</button>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="amplitude">Amplitude scale</label>
+            <span class="value" id="amplitudeValue">1.00×</span>
+          </div>
+          <input id="amplitude" type="range" min="0.15" max="2.00" value="1.00" step="0.01">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="frequency">Frequency / pitch scale</label>
+            <span class="value" id="frequencyValue">1.00×</span>
+          </div>
+          <input id="frequency" type="range" min="0.40" max="2.50" value="1.00" step="0.01">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="period">Period scale</label>
+            <span class="value" id="periodValue">1.00×</span>
+          </div>
+          <input id="period" type="range" min="0.40" max="2.50" value="1.00" step="0.01">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="wavelength">Wavelength scale</label>
+            <span class="value" id="wavelengthValue">1.00×</span>
+          </div>
+          <input id="wavelength" type="range" min="0.40" max="2.50" value="1.00" step="0.01">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="phase">Phase shift</label>
+            <span class="value" id="phaseValue">0°</span>
+          </div>
+          <input id="phase" type="range" min="-180" max="180" value="0" step="1">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="speed">Propagation speed scale</label>
+            <span class="value" id="speedValue">1.00×</span>
+          </div>
+          <input id="speed" type="range" min="0.40" max="2.50" value="1.00" step="0.01">
+        </div>
+
+        <div class="explain" id="explanationBox">
+          <h3>Amplitude</h3>
+          <div id="explanationText"></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>3. Derived values</h2>
+        <div class="metric-grid">
+          <div class="metric"><div class="k">Reference frequency</div><div class="v" id="metricF">220 Hz</div></div>
+          <div class="metric"><div class="k">Period</div><div class="v" id="metricT">4.55 ms</div></div>
+          <div class="metric"><div class="k">Propagation speed</div><div class="v" id="metricV">343 m/s</div></div>
+          <div class="metric"><div class="k">Wavelength</div><div class="v" id="metricL">1.56 m</div></div>
+        </div>
+        <p>These values use a simplified sound-wave reference in air. The relationship is <strong>v = f × λ</strong> and <strong>T = 1 / f</strong>.</p>
+      </section>
+
+      <section class="section">
+        <h2>4. Visualization options</h2>
+        <div class="toggle-grid">
+          <label class="toggle"><input type="checkbox" id="showOriginal" checked> Original</label>
+          <label class="toggle"><input type="checkbox" id="showModified" checked> Modified</label>
+          <label class="toggle"><input type="checkbox" id="showSurface" checked> Time surface</label>
+          <label class="toggle"><input type="checkbox" id="showSamples"> Sample points</label>
+          <label class="toggle"><input type="checkbox" id="showGrid" checked> Grid & axes</label>
+          <label class="toggle"><input type="checkbox" id="autoRotate"> Auto-rotate</label>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>5. Optional channel effects</h2>
+        <p>These are not fundamental wave properties, but they help connect the idea to real communication channels.</p>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="noise">Noise</label>
+            <span class="value" id="noiseValue">0%</span>
+          </div>
+          <input id="noise" type="range" min="0" max="40" value="0" step="1">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="distortion">Nonlinear distortion</label>
+            <span class="value" id="distortionValue">0%</span>
+          </div>
+          <input id="distortion" type="range" min="0" max="60" value="0" step="1">
+        </div>
+
+        <div class="footer-note">
+          Tip for teaching: change only one property at a time first. Then combine changes to show why receivers must estimate the intended signal from an imperfect observation.
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- DOM ----------
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("canvas");
+  const ctx = canvas.getContext("2d");
+
+  const controls = {
+    preset: $("preset"),
+    customText: $("customText"),
+    amplitude: $("amplitude"),
+    frequency: $("frequency"),
+    period: $("period"),
+    wavelength: $("wavelength"),
+    phase: $("phase"),
+    speed: $("speed"),
+    noise: $("noise"),
+    distortion: $("distortion"),
+    showOriginal: $("showOriginal"),
+    showModified: $("showModified"),
+    showSurface: $("showSurface"),
+    showSamples: $("showSamples"),
+    showGrid: $("showGrid"),
+    autoRotate: $("autoRotate")
+  };
+
+  // ---------- State ----------
+  const state = {
+    concept: "amplitude",
+    running: true,
+    t: 0,
+    yaw: -0.72,
+    pitch: -0.42,
+    zoom: 1.05,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    dpr: 1,
+    width: 1,
+    height: 1,
+    lastFrame: performance.now(),
+    audioCtx: null,
+    audioSource: null
+  };
+
+  const BASE_F = 220;      // Hz, educational reference
+  const BASE_SPEED = 343;  // m/s, sound in air around room temperature
+  const DOMAIN_X = 10;
+  const DOMAIN_T = 6.5;
+
+  // ---------- Explanations ----------
+  const explanations = {
+    amplitude: {
+      title: "Amplitude",
+      text:
+        "<strong>Increase it:</strong> the wave becomes taller and the sound becomes louder. " +
+        "<strong>Decrease it:</strong> the wave becomes smaller and easier for noise to hide. " +
+        "<br><br><strong>What does not necessarily change:</strong> the pitch and the message. A stronger signal does not automatically carry more bits."
+    },
+    frequency: {
+      title: "Frequency",
+      text:
+        "<strong>Increase it:</strong> more oscillations happen each second; a voice sounds higher in pitch. " +
+        "<strong>Decrease it:</strong> fewer oscillations happen each second; a voice sounds deeper. " +
+        "<br><br>At constant propagation speed, higher frequency means a shorter wavelength."
+    },
+    period: {
+      title: "Period",
+      text:
+        "The period is the time required for one cycle. It is the inverse of frequency: <strong>T = 1/f</strong>. " +
+        "<br><br><strong>Longer period:</strong> lower frequency. <strong>Shorter period:</strong> higher frequency. " +
+        "Moving the period slider therefore updates frequency automatically."
+    },
+    wavelength: {
+      title: "Wavelength",
+      text:
+        "Wavelength is the physical distance covered by one cycle. It follows <strong>λ = v/f</strong>. " +
+        "<br><br><strong>Longer wavelength:</strong> at the same speed, frequency must be lower. " +
+        "<strong>Shorter wavelength:</strong> frequency must be higher. Moving this slider updates frequency to keep the physics consistent."
+    },
+    phase: {
+      title: "Phase",
+      text:
+        "Phase tells us where the wave is inside its cycle relative to a reference. " +
+        "<br><br>Changing phase mostly shifts the oscillation. For one isolated sound, that may be hard to hear. " +
+        "When multiple waves combine, phase can cause reinforcement or cancellation and is essential in PSK/QAM and antenna systems."
+    },
+    speed: {
+      title: "Propagation speed",
+      text:
+        "<strong>Increase it:</strong> the same feature reaches a distant point sooner. <strong>Decrease it:</strong> it arrives later. " +
+        "<br><br>Changing propagation speed does <strong>not</strong> by itself increase the source frequency. In this model the wavelength changes because <strong>λ = v/f</strong>."
+    }
+  };
+
+  function updateExplanation() {
+    const e = explanations[state.concept];
+    $("explanationBox").querySelector("h3").textContent = e.title;
+    $("explanationText").innerHTML = e.text;
+    $("conceptChip").textContent = e.title;
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.concept === state.concept);
+    });
+  }
+
+  // ---------- Helpers ----------
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (a, b, x) => {
+    const t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+
+  function hashText(text) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function pseudoRandom(x) {
+    const s = Math.sin(x * 12.9898 + 78.233) * 43758.5453;
+    return (s - Math.floor(s)) * 2 - 1;
+  }
+
+  // ---------- Signal generation ----------
+  function sourceSignal(t, modified = false) {
+    // Normalized source time. Negative values mean the signal has not arrived yet.
+    if (t < 0) return 0;
+
+    const amp = modified ? parseFloat(controls.amplitude.value) : 1;
+    const fScale = modified ? parseFloat(controls.frequency.value) : 1;
+    const phase = modified ? parseFloat(controls.phase.value) * Math.PI / 180 : 0;
+    const noise = modified ? parseFloat(controls.noise.value) / 100 : 0;
+    const distortion = modified ? parseFloat(controls.distortion.value) / 100 : 0;
+
+    let s = 0;
+    const preset = controls.preset.value;
+
+    if (preset === "tone") {
+      const env = 0.78 + 0.22 * Math.sin(2 * Math.PI * 0.18 * t);
+      s = env * Math.sin(2 * Math.PI * 1.05 * fScale * t + phase);
+    }
+    else if (preset === "chirp") {
+      const f0 = 0.45 * fScale;
+      const k = 0.24 * fScale;
+      s = 0.9 * Math.sin(2 * Math.PI * (f0 * t + 0.5 * k * t * t) + phase);
+    }
+    else if (preset === "pulse") {
+      const local = Math.sin(2 * Math.PI * 0.92 * fScale * t + phase);
+      s = local >= 0 ? 0.82 : -0.82;
+      // Soften hard edges visually just a little
+      s *= 0.96;
+    }
+    else {
+      const text = controls.customText.value || "Hello!";
+      const seed = hashText(text);
+      const isHello = preset === "hello";
+      const dur = isHello ? 4.7 : Math.max(3.4, Math.min(6.2, 2.6 + text.length * 0.12));
+
+      if (t > dur) return 0;
+
+      // Envelope with letter/syllable-like bursts.
+      let env = 0;
+      const n = isHello ? 5 : Math.max(4, Math.min(10, text.length));
+      for (let i = 0; i < n; i++) {
+        const c = text.charCodeAt(i % text.length) || 72;
+        const center = 0.45 + (dur - 0.8) * (i / Math.max(1, n - 1));
+        const width = 0.22 + ((c + seed + i * 13) % 17) / 85;
+        const g = Math.exp(-Math.pow((t - center) / width, 2));
+        env += g * (0.55 + ((c + i * 11) % 40) / 100);
+      }
+      env = clamp(env, 0, 1.25);
+
+      // A speech-like voiced source: fundamental + harmonics + gentle formant movement.
+      const base = (0.86 + 0.07 * Math.sin(2 * Math.PI * 0.19 * t)) * fScale;
+      const w = 2 * Math.PI * base * t + phase;
+      const formant = 0.14 * Math.sin(2 * Math.PI * (2.7 + 0.15 * Math.sin(t)) * fScale * t + phase * 0.4);
+      s =
+        env * (
+          0.62 * Math.sin(w) +
+          0.28 * Math.sin(2.05 * w + 0.35) +
+          0.15 * Math.sin(3.12 * w + 1.0) +
+          formant
+        );
+      s *= 0.93;
+    }
+
+    // Optional nonlinear distortion.
+    if (distortion > 0) {
+      const drive = 1 + distortion * 8;
+      s = Math.tanh(s * drive) / Math.tanh(drive);
+    }
+
+    // Optional deterministic "noise" for stable visualization.
+    if (noise > 0) {
+      s += noise * 0.9 * pseudoRandom(t * 41.73 + 0.37);
+    }
+
+    return clamp(s * amp, -2.2, 2.2);
+  }
+
+  function waveAt(x, zTime, modified = false) {
+    const speedScale = modified ? parseFloat(controls.speed.value) : 1;
+    const visualSpeed = 2.6 * speedScale; // domain units / domain-time
+    const sourceT = zTime - x / visualSpeed;
+    return sourceSignal(sourceT, modified);
+  }
+
+  // ---------- Physics-consistent linked controls ----------
+  let syncing = false;
+
+  function syncFromFrequency() {
+    if (syncing) return;
+    syncing = true;
+    const f = parseFloat(controls.frequency.value);
+    const v = parseFloat(controls.speed.value);
+    controls.period.value = clamp(1 / f, 0.4, 2.5);
+    controls.wavelength.value = clamp(v / f, 0.4, 2.5);
+    syncing = false;
+    updateReadouts();
+  }
+
+  function syncFromPeriod() {
+    if (syncing) return;
+    syncing = true;
+    const p = parseFloat(controls.period.value);
+    const f = 1 / p;
+    const v = parseFloat(controls.speed.value);
+    controls.frequency.value = clamp(f, 0.4, 2.5);
+    controls.wavelength.value = clamp(v / f, 0.4, 2.5);
+    syncing = false;
+    updateReadouts();
+  }
+
+  function syncFromWavelength() {
+    if (syncing) return;
+    syncing = true;
+    const l = parseFloat(controls.wavelength.value);
+    const v = parseFloat(controls.speed.value);
+    const f = v / l;
+    controls.frequency.value = clamp(f, 0.4, 2.5);
+    controls.period.value = clamp(1 / f, 0.4, 2.5);
+    syncing = false;
+    updateReadouts();
+  }
+
+  function syncFromSpeed() {
+    if (syncing) return;
+    syncing = true;
+    const f = parseFloat(controls.frequency.value);
+    const v = parseFloat(controls.speed.value);
+    controls.wavelength.value = clamp(v / f, 0.4, 2.5);
+    syncing = false;
+    updateReadouts();
+  }
+
+  function updateReadouts() {
+    const a = parseFloat(controls.amplitude.value);
+    const fScale = parseFloat(controls.frequency.value);
+    const pScale = parseFloat(controls.period.value);
+    const lScale = parseFloat(controls.wavelength.value);
+    const phase = parseFloat(controls.phase.value);
+    const vScale = parseFloat(controls.speed.value);
+
+    $("amplitudeValue").textContent = a.toFixed(2) + "×";
+    $("frequencyValue").textContent = fScale.toFixed(2) + "×";
+    $("periodValue").textContent = pScale.toFixed(2) + "×";
+    $("wavelengthValue").textContent = lScale.toFixed(2) + "×";
+    $("phaseValue").textContent = phase.toFixed(0) + "°";
+    $("speedValue").textContent = vScale.toFixed(2) + "×";
+    $("noiseValue").textContent = controls.noise.value + "%";
+    $("distortionValue").textContent = controls.distortion.value + "%";
+
+    const f = BASE_F * fScale;
+    const T = 1 / f;
+    const v = BASE_SPEED * vScale;
+    const lambda = v / f;
+    $("metricF").textContent = formatHz(f);
+    $("metricT").textContent = formatSeconds(T);
+    $("metricV").textContent = v.toFixed(v < 1000 ? 0 : 1) + " m/s";
+    $("metricL").textContent = lambda >= 1 ? lambda.toFixed(2) + " m" : (lambda * 100).toFixed(1) + " cm";
+  }
+
+  function formatHz(x) {
+    if (x >= 1e9) return (x / 1e9).toFixed(2) + " GHz";
+    if (x >= 1e6) return (x / 1e6).toFixed(2) + " MHz";
+    if (x >= 1e3) return (x / 1e3).toFixed(2) + " kHz";
+    return x.toFixed(0) + " Hz";
+  }
+
+  function formatSeconds(s) {
+    if (s >= 1) return s.toFixed(2) + " s";
+    if (s >= 1e-3) return (s * 1e3).toFixed(2) + " ms";
+    return (s * 1e6).toFixed(2) + " µs";
+  }
+
+  // ---------- 3D math ----------
+  function rotatePoint(p) {
+    let x = p.x - DOMAIN_X * 0.5;
+    let y = p.y;
+    let z = p.z - DOMAIN_T * 0.5;
+
+    const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+
+    return {x:x1, y:y2, z:z2};
+  }
+
+  function project(p) {
+    const r = rotatePoint(p);
+    const cam = 15;
+    const perspective = cam / (cam + r.z);
+    const scale = Math.min(state.width / 13, state.height / 9) * state.zoom * perspective;
+    return {
+      x: state.width * 0.5 + r.x * scale,
+      y: state.height * 0.53 - r.y * scale,
+      depth: r.z
+    };
+  }
+
+  // ---------- Drawing ----------
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    state.width = Math.max(1, rect.width);
+    state.height = Math.max(1, rect.height);
+    canvas.width = Math.round(state.width * state.dpr);
+    canvas.height = Math.round(state.height * state.dpr);
+    ctx.setTransform(state.dpr,0,0,state.dpr,0,0);
+  }
+
+  function line3D(points, stroke, width=1.2, alpha=1, dash=[]) {
+    if (points.length < 2) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.setLineDash(dash);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    let p0 = project(points[0]);
+    ctx.moveTo(p0.x,p0.y);
+    for (let i=1;i<points.length;i++) {
+      const p = project(points[i]);
+      ctx.lineTo(p.x,p.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function point3D(p, fill, r=2.2, alpha=1) {
+    const q = project(p);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(q.x,q.y,r,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function label3D(p, text, color="#dbeafe", dx=0, dy=0) {
+    const q = project(p);
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.font = "600 12px Inter, system-ui, sans-serif";
+    ctx.shadowColor = "rgba(0,0,0,.7)";
+    ctx.shadowBlur = 4;
+    ctx.fillText(text, q.x + dx, q.y + dy);
+    ctx.restore();
+  }
+
+  function drawGrid() {
+    if (!controls.showGrid.checked) return;
+
+    // Base plane
+    for (let x=0;x<=DOMAIN_X;x+=1) {
+      line3D([{x,y:0,z:0},{x,y:0,z:DOMAIN_T}], "rgba(219,234,254,.14)", 1);
+    }
+    for (let z=0;z<=DOMAIN_T;z+=1) {
+      line3D([{x:0,y:0,z},{x:DOMAIN_X,y:0,z}], "rgba(219,234,254,.14)", 1);
+    }
+
+    // Axes
+    line3D([{x:0,y:0,z:0},{x:DOMAIN_X+0.7,y:0,z:0}], "#e5f0ff", 1.8, .8);
+    line3D([{x:0,y:-2.3,z:0},{x:0,y:2.3,z:0}], "#e5f0ff", 1.8, .8);
+    line3D([{x:0,y:0,z:0},{x:0,y:0,z:DOMAIN_T+0.55}], "#e5f0ff", 1.8, .8);
+
+    label3D({x:DOMAIN_X+0.72,y:0,z:0},"Distance →","#e5f0ff",4,2);
+    label3D({x:0,y:2.3,z:0},"Amplitude ↑","#e5f0ff",7,-4);
+    label3D({x:0,y:0,z:DOMAIN_T+0.58},"Time →","#e5f0ff",4,4);
+  }
+
+  function drawSurface(modified) {
+    if (!controls.showSurface.checked) return;
+    const color = modified ? "#c4b5fd" : "#7dd3fc";
+    const alphaBase = modified ? .22 : .15;
+    const zSteps = 14;
+    const xSteps = 72;
+
+    for (let zi=0; zi<=zSteps; zi++) {
+      const z = DOMAIN_T * zi / zSteps;
+      const pts = [];
+      for (let xi=0; xi<=xSteps; xi++) {
+        const x = DOMAIN_X * xi / xSteps;
+        pts.push({x,y:waveAt(x,z,modified),z});
+      }
+      line3D(pts,color,1,alphaBase);
+    }
+
+    // Cross-lines add 3D structure.
+    for (let xi=0; xi<=xSteps; xi+=6) {
+      const x = DOMAIN_X * xi / xSteps;
+      const pts = [];
+      for (let zi=0; zi<=zSteps; zi++) {
+        const z = DOMAIN_T * zi / zSteps;
+        pts.push({x,y:waveAt(x,z,modified),z});
+      }
+      line3D(pts,color,.85,alphaBase*.78);
+    }
+  }
+
+  function drawCurrentSlice(modified) {
+    const color = modified ? "#c4b5fd" : "#7dd3fc";
+    const z = state.t % DOMAIN_T;
+    const pts = [];
+    const samples = [];
+    for (let i=0;i<=180;i++) {
+      const x = DOMAIN_X * i / 180;
+      const p = {x,y:waveAt(x,z,modified),z};
+      pts.push(p);
+      if (i % 12 === 0) samples.push(p);
+    }
+    line3D(pts,color,modified ? 3.1 : 2.6,modified ? .98 : .88);
+
+    if (controls.showSamples.checked) {
+      samples.forEach(p => point3D(p,color,2.5,.95));
+    }
+
+    // moving time-plane guide
+    line3D([{x:0,y:-2.15,z},{x:DOMAIN_X,y:-2.15,z}], color,1.2,.42,[5,5]);
+  }
+
+  function drawFrame() {
+    ctx.clearRect(0,0,state.width,state.height);
+
+    // soft vignette
+    const g = ctx.createRadialGradient(state.width*.5,state.height*.48,10,state.width*.5,state.height*.48,Math.max(state.width,state.height)*.62);
+    g.addColorStop(0,"rgba(255,255,255,0)");
+    g.addColorStop(1,"rgba(0,0,0,.28)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,state.width,state.height);
+
+    drawGrid();
+
+    if (controls.showOriginal.checked) drawSurface(false);
+    if (controls.showModified.checked) drawSurface(true);
+
+    if (controls.showOriginal.checked) drawCurrentSlice(false);
+    if (controls.showModified.checked) drawCurrentSlice(true);
+
+    // Highlight a "receiver" plane near the right edge
+    const receiverX = DOMAIN_X * 0.88;
+    line3D([{x:receiverX,y:-2.0,z:0},{x:receiverX,y:-2.0,z:DOMAIN_T}], "rgba(134,239,172,.5)", 1.2,.8,[4,5]);
+    label3D({x:receiverX,y:-2.0,z:DOMAIN_T},"Receiver position","#bbf7d0",5,-3);
+  }
+
+  function animate(now) {
+    const dt = Math.min(0.05, (now - state.lastFrame) / 1000);
+    state.lastFrame = now;
+
+    if (state.running) state.t += dt * 1.05;
+    if (controls.autoRotate.checked && !state.dragging) state.yaw += dt * 0.18;
+
+    drawFrame();
+    requestAnimationFrame(animate);
+  }
+
+  // ---------- Interaction ----------
+  canvas.addEventListener("pointerdown", (e) => {
+    state.dragging = true;
+    state.lastX = e.clientX;
+    state.lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!state.dragging) return;
+    const dx = e.clientX - state.lastX;
+    const dy = e.clientY - state.lastY;
+    state.lastX = e.clientX;
+    state.lastY = e.clientY;
+    state.yaw += dx * 0.008;
+    state.pitch = clamp(state.pitch + dy * 0.008, -1.45, 1.45);
+  });
+
+  const endDrag = (e) => {
+    state.dragging = false;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  };
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = Math.exp(-e.deltaY * 0.001);
+    state.zoom = clamp(state.zoom * factor, 0.55, 2.1);
+  }, {passive:false});
+
+  $("resetViewBtn").addEventListener("click", () => {
+    state.yaw = -0.72;
+    state.pitch = -0.42;
+    state.zoom = 1.05;
+  });
+
+  $("playPauseBtn").addEventListener("click", () => {
+    state.running = !state.running;
+    $("playPauseBtn").textContent = state.running ? "Pause animation" : "Resume animation";
+  });
+
+  $("resetSignalBtn").addEventListener("click", () => {
+    controls.amplitude.value = 1;
+    controls.frequency.value = 1;
+    controls.period.value = 1;
+    controls.wavelength.value = 1;
+    controls.phase.value = 0;
+    controls.speed.value = 1;
+    controls.noise.value = 0;
+    controls.distortion.value = 0;
+    state.concept = "amplitude";
+    updateExplanation();
+    updateReadouts();
+  });
+
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.concept = btn.dataset.concept;
+      updateExplanation();
+    });
+  });
+
+  controls.amplitude.addEventListener("input", () => {
+    state.concept = "amplitude"; updateExplanation(); updateReadouts();
+  });
+  controls.frequency.addEventListener("input", () => {
+    state.concept = "frequency"; updateExplanation(); syncFromFrequency();
+  });
+  controls.period.addEventListener("input", () => {
+    state.concept = "period"; updateExplanation(); syncFromPeriod();
+  });
+  controls.wavelength.addEventListener("input", () => {
+    state.concept = "wavelength"; updateExplanation(); syncFromWavelength();
+  });
+  controls.phase.addEventListener("input", () => {
+    state.concept = "phase"; updateExplanation(); updateReadouts();
+  });
+  controls.speed.addEventListener("input", () => {
+    state.concept = "speed"; updateExplanation(); syncFromSpeed();
+  });
+  controls.noise.addEventListener("input", updateReadouts);
+  controls.distortion.addEventListener("input", updateReadouts);
+
+  controls.preset.addEventListener("change", () => {
+    const names = {
+      hello:"Hello! (speech-like)",
+      tone:"Pure tone",
+      chirp:"Frequency sweep",
+      pulse:"Digital-like pulse train",
+      text:"Custom text pattern"
+    };
+    $("inputChip").textContent = names[controls.preset.value];
+    if (controls.preset.value === "hello") controls.customText.value = "Hello!";
+  });
+
+  // ---------- Speech synthesis ----------
+  $("speakBtn").addEventListener("click", () => {
+    if (!("speechSynthesis" in window)) {
+      alert("Speech synthesis is not available in this browser.");
+      return;
+    }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(controls.customText.value || "Hello!");
+    u.volume = clamp(parseFloat(controls.amplitude.value),0,1);
+    u.pitch = clamp(parseFloat(controls.frequency.value),0.5,2);
+    // Propagation speed does not change source speech rate. Keep rate separate/neutral.
+    u.rate = 1;
+    speechSynthesis.speak(u);
+  });
+
+  // ---------- Synthetic audio playback ----------
+  $("audioBtn").addEventListener("click", async () => {
+    try {
+      if (state.audioSource) {
+        state.audioSource.stop();
+        state.audioSource = null;
+      }
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) {
+        alert("Web Audio is not available in this browser.");
+        return;
+      }
+      if (!state.audioCtx) state.audioCtx = new AudioCtx();
+      await state.audioCtx.resume();
+
+      const sr = state.audioCtx.sampleRate;
+      const duration = 4.8;
+      const buffer = state.audioCtx.createBuffer(1, Math.floor(sr * duration), sr);
+      const data = buffer.getChannelData(0);
+
+      for (let i=0;i<data.length;i++) {
+        const t = i / sr;
+        // Map educational normalized time to audio time.
+        const visualT = t * 1.05;
+        data[i] = clamp(sourceSignal(visualT,true) * 0.42,-1,1);
+      }
+
+      const src = state.audioCtx.createBufferSource();
+      src.buffer = buffer;
+      const gain = state.audioCtx.createGain();
+      gain.gain.value = 0.75;
+      src.connect(gain).connect(state.audioCtx.destination);
+      src.start();
+      src.onended = () => { if (state.audioSource === src) state.audioSource = null; };
+      state.audioSource = src;
+    } catch (err) {
+      console.error(err);
+      alert("The browser could not play the synthetic signal.");
+    }
+  });
+
+  // ---------- Initial setup ----------
+  function init() {
+    resizeCanvas();
+    updateExplanation();
+    updateReadouts();
+    $("inputChip").textContent = "Hello! (speech-like)";
+    window.addEventListener("resize", resizeCanvas, {passive:true});
+    requestAnimationFrame(animate);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

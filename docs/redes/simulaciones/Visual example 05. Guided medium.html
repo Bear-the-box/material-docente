@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Transmission Media 3D Explorer</title>
+<style>
+:root{
+  color-scheme:dark;--bg:#08111c;--panel:#101a28;--panel2:#0d1724;--border:#2b3a50;
+  --text:#e8eef7;--muted:#9dacc0;--accent:#5aaaff;--accent2:#91c7ff;--danger:#ff9292;--ok:#79d3a1
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+button,select,input{font:inherit}
+button,select{color:var(--text);background:#101b2a;border:1px solid var(--border);border-radius:10px;padding:9px 11px}
+button{cursor:pointer}
+button:hover{background:#17263a;border-color:#4d6989}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid rgba(90,170,255,.3);outline-offset:2px}
+.app{min-height:100vh;display:grid;grid-template-rows:auto 1fr}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;background:#0b1522;border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px}.brand-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#183b63;font-weight:800}
+h1{font-size:17px;margin:0}.subtitle{font-size:12px;color:var(--muted);margin-top:2px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.main{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr) minmax(260px,330px);min-height:0}
+.panel{background:var(--panel);padding:14px;overflow:auto;min-width:0;border-right:1px solid var(--border)}
+.panel.right{border-right:0;border-left:1px solid var(--border)}
+.section{margin-bottom:18px}.section h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 9px}
+.field{display:grid;gap:6px;margin-bottom:10px}.field label{font-size:12px;color:var(--muted)}.field select{width:100%}
+.hint{font-size:12px;line-height:1.48;color:var(--muted);padding:10px 11px;border:1px solid var(--border);background:var(--panel2);border-radius:10px}
+.viewer-wrap{position:relative;min-width:0;min-height:520px;overflow:hidden;background:radial-gradient(circle at 50% 36%,#182941 0,#0a1421 58%,#060b12 100%)}
+#viewer{display:block;width:100%;height:100%;min-height:520px;touch-action:none;cursor:grab}
+#viewer.dragging{cursor:grabbing}
+.overlay{position:absolute;left:12px;top:12px;display:flex;gap:7px;flex-wrap:wrap;pointer-events:none;max-width:calc(100% - 24px)}
+.badge{font-size:11px;padding:6px 8px;border-radius:999px;background:rgba(7,15,25,.8);border:1px solid rgba(150,174,205,.24);color:#cedaea;backdrop-filter:blur(5px)}
+.legend{position:absolute;left:12px;bottom:12px;font-size:11px;color:var(--muted);padding:8px 10px;background:rgba(7,15,25,.8);border:1px solid rgba(150,174,205,.22);border-radius:9px;pointer-events:none}
+.component-list{display:grid;gap:7px}
+.component-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:10px;background:#0d1724}
+.component-row.selected{border-color:var(--accent);box-shadow:0 0 0 2px rgba(90,170,255,.1) inset}
+.swatch{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+.comp-main{border:0;background:transparent;padding:2px;text-align:left;min-width:0}.comp-main:hover{background:transparent;border:0}
+.comp-name{font-size:13px;line-height:1.2}.comp-sub{font-size:11px;color:var(--muted);margin-top:2px}.tiny{padding:6px 8px;font-size:11px;border-radius:8px}
+.details-card{border:1px solid var(--border);border-radius:12px;background:#0d1724;padding:12px}
+.details-title{font-weight:750;font-size:16px;margin-bottom:5px}.details-role{font-size:12px;color:var(--accent2);margin-bottom:9px}.details-text{font-size:13px;line-height:1.52;color:#c8d3e1}
+.kv{display:grid;grid-template-columns:1fr auto;gap:7px 10px;font-size:12px;margin-top:11px}.kv div:nth-child(odd){color:var(--muted)}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.danger{border-color:#62414a;color:#ffb5b5}.danger:hover{background:#311b23;border-color:#885663}
+.range-wrap{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}input[type=range]{width:100%}.value{font-size:12px;color:var(--muted);min-width:38px;text-align:right}
+.status{font-size:11px;color:var(--ok);margin-top:7px}.footer-note{font-size:11px;color:var(--muted);line-height:1.45}
+@media(max-width:1050px){.main{grid-template-columns:250px minmax(0,1fr)}.panel.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:14px}}
+@media(max-width:760px){.main{display:flex;flex-direction:column}.panel{border-right:0;border-bottom:1px solid var(--border);overflow:visible}.panel.right{display:block}.viewer-wrap,#viewer{height:60vh;min-height:430px}}
+@media(max-width:480px){.viewer-wrap,#viewer{height:56vh;min-height:390px}.legend{display:none}.panel{padding:12px}button,select{min-height:42px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand"><div class="brand-icon">3D</div><div><h1>Transmission Media 3D Explorer</h1><div class="subtitle">Guided media and wireless communication services</div></div></div>
+  <div class="toolbar">
+    <button id="resetViewBtn" type="button">Reset view</button>
+    <button id="showAllBtn" type="button">Show all</button>
+    <button id="hideOuterBtn" type="button">Remove outer layers</button>
+    <button id="explodeBtn" type="button">Exploded view</button>
+    <button id="autoRotateBtn" type="button" aria-pressed="false">Auto rotate</button>
+  </div>
+</header>
+
+<div class="main">
+<aside class="panel">
+  <div class="section">
+    <h2>Media</h2>
+    <div class="field">
+      <label for="mediaSelect">Transmission medium</label>
+      <select id="mediaSelect">
+        <option value="twisted">Twisted pair</option>
+        <option value="coax">Coaxial cable</option>
+        <option value="optical">Optical fiber</option>
+        <option value="wireless">Wireless services</option>
+      </select>
+    </div>
+    <div class="field"><label id="variantLabel" for="variantSelect">Variation</label><select id="variantSelect"></select></div>
+    <div id="variantHint" class="hint"></div>
+  </div>
+  <div class="section">
+    <h2>Exploration</h2>
+    <div class="field"><label id="explodeLabel" for="explodeRange">Layer separation</label><div class="range-wrap"><input id="explodeRange" type="range" min="0" max="100" value="0"><span id="explodeValue" class="value">0%</span></div></div>
+    <div class="hint">Drag to rotate. Scroll or pinch to zoom. Right-drag or Shift+drag to pan. Click a visible component to inspect it.</div>
+  </div>
+  <div class="section"><h2 id="componentHeading">Components</h2><div id="componentList" class="component-list"></div></div>
+  <div class="footer-note">Educational visualization. Cable dimensions are schematic. Wireless frequency allocations and service bands vary by country, regulator, generation, and deployment; the ranges shown are representative examples.</div>
+</aside>
+
+<main class="viewer-wrap">
+  <canvas id="viewer" aria-label="Interactive 3D transmission-media model"></canvas>
+  <div class="overlay"><div id="mediaBadge" class="badge">Twisted pair</div><div id="variantBadge" class="badge">UTP Cat 5e</div><div id="freqBadge" class="badge" style="display:none"></div><div id="waveBadge" class="badge" style="display:none"></div><div id="visibleBadge" class="badge"></div></div>
+  <div class="legend">Click → inspect • Drag → orbit • Wheel/pinch → zoom</div>
+</main>
+
+<aside class="panel right">
+  <div class="section">
+    <h2>Selected component / scene element</h2>
+    <div class="details-card">
+      <div id="detailsTitle" class="details-title"></div><div id="detailsRole" class="details-role"></div><div id="detailsText" class="details-text"></div>
+      <div id="detailsKV" class="kv"></div>
+      <div class="actions"><button id="toggleSelectedBtn" class="danger" type="button">Remove selected</button><button id="isolateBtn" type="button">Isolate</button></div>
+    </div>
+  </div>
+  <div class="section"><h2>What to notice</h2><div id="learningText" class="hint"></div></div>
+  <div class="section"><h2>Rendering</h2><div class="status">Standalone software 3D renderer active. No external library or CDN required.</div></div>
+</aside>
+</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('viewer'),ctx=canvas.getContext('2d',{alpha:true});
+const mediaSelect=$('mediaSelect'),variantSelect=$('variantSelect'),componentList=$('componentList');
+
+const variants={
+ twisted:[
+  {id:'utp5e',label:'UTP Cat 5e',hint:'Four unshielded twisted pairs under a common jacket. Low cost and widely used for Ethernet.',learning:'The two wires in each pair twist around one another. Different pair twist rates help reduce electromagnetic coupling and crosstalk.'},
+  {id:'utp6',label:'UTP Cat 6',hint:'Four unshielded pairs with a central separator that increases spacing between neighboring pairs.',learning:'The central separator increases pair-to-pair distance. More physical separation reduces unwanted electromagnetic coupling.'},
+  {id:'futp6a',label:'F/UTP Cat 6A',hint:'An overall foil shield surrounds the four unshielded twisted pairs.',learning:'The foil surrounds the complete bundle, improving immunity to external electromagnetic interference. Correct grounding matters in real installations.'},
+  {id:'sftp7',label:'S/FTP Cat 7',hint:'Each pair has foil shielding and the complete bundle also has an overall braided shield.',learning:'S/FTP combines pair-level and overall shielding. This improves isolation, but increases cable diameter, cost, and termination complexity.'}
+ ],
+ coax:[
+  {id:'rg58',label:'RG-58 · 50 Ω',hint:'Flexible 50-ohm coax used for RF, test equipment, radio, and historically older Ethernet.',learning:'The center conductor and surrounding outer conductor form a coaxial transmission line. The field is concentrated mainly in the dielectric between them.'},
+  {id:'rg6',label:'RG-6 · 75 Ω',hint:'Common 75-ohm coax for television, broadband, satellite, and RF distribution.',learning:'RG-6 commonly uses a larger conductor and low-loss dielectric, making it suitable for higher-frequency signal distribution.'},
+  {id:'rg11',label:'RG-11 · 75 Ω',hint:'Thicker 75-ohm coax with lower attenuation over long cable runs, but reduced flexibility.',learning:'Increasing cable diameter can reduce loss, but makes the cable more difficult to bend and terminate.'}
+ ],
+ optical:[
+  {id:'sm_tight',label:'Single-mode tight-buffered',hint:'A tight-buffered optical fiber typically used indoors or for patch cords. It includes jacket, strength members, buffer, cladding, and a very small core.',learning:'Single-mode fiber uses a very small core so that light travels mainly in one propagation mode. This reduces modal dispersion and supports long distances and high bandwidth.'},
+  {id:'mm_tight',label:'Multimode tight-buffered',hint:'A tight-buffered multimode optical fiber. Similar layering, but the core is larger than in single-mode fiber.',learning:'Multimode fiber has a larger core, making coupling easier, but different light paths create modal dispersion, which limits distance compared with single-mode fiber.'},
+  {id:'loose_tube',label:'Outdoor loose-tube fiber',hint:'An outdoor optical cable with an outer jacket, strength members, a loose tube, and the fiber protected within it.',learning:'In loose-tube cable, the fiber has room to move slightly inside the tube. This helps protect it from mechanical stress and environmental expansion or contraction.'}
+ ],
+ wireless:[
+  {id:'am',label:'AM radio',frequency:'≈530–1700 kHz',wavelength:'≈566–176 m',range:'Tens to hundreds of kilometres; nighttime skywave can travel far beyond the local region',propagation:'Ground wave + nighttime skywave',cycles:2.0,hint:'Medium-wave AM broadcasting uses relatively low radio frequencies and very long wavelengths. Its long reach comes mainly from the frequency range and propagation conditions—not from AM modulation itself.',learning:'Medium-wave signals can follow the ground and, especially at night, may return from ionized atmospheric layers and travel very long distances. AM is the modulation method; the exceptional reach is mainly a property of the radio frequency and propagation path.'},
+  {id:'maritime',label:'Maritime / long-distance HF radio',frequency:'HF example: 3–30 MHz',wavelength:'100–10 m',range:'Hundreds to thousands of kilometres',propagation:'Ionospheric skywave',cycles:3.0,hint:'Long-distance maritime and other HF links can use the 3–30 MHz high-frequency band. Maritime services also use other bands, including MF and VHF.',learning:'HF signals can refract or reflect through the ionosphere and return to Earth far beyond the normal radio horizon, enabling long-distance communication without satellites.'},
+  {id:'fm',label:'FM radio',frequency:'≈87.5–108 MHz',wavelength:'≈3.43–2.78 m',range:'Local / regional',propagation:'Mostly line-of-sight broadcast',cycles:4.5,hint:'FM broadcasting normally occupies the VHF band around 87.5–108 MHz in many countries.',learning:'Compared with AM broadcast, FM uses a much higher frequency and shorter wavelength. Coverage is therefore more strongly associated with antenna height and line of sight.'},
+  {id:'tv',label:'Terrestrial television',frequency:'Typical VHF/UHF bands',wavelength:'From metres to tens of centimetres',range:'Local / regional',propagation:'High-site line-of-sight broadcast',cycles:5.5,hint:'Terrestrial television uses VHF and especially UHF allocations; exact channels differ substantially by country. Representative examples include roughly 174–230 MHz and 470–694 MHz.',learning:'Television transmitters are commonly installed on tall towers or high terrain. Higher antenna height increases the radio horizon and helps cover a wider area.'},
+  {id:'cellular',label:'Mobile / cellular',frequency:'Common sub-6: ≈600 MHz–6 GHz',wavelength:'≈50 cm–5 cm (sub-6)',range:'From hundreds of metres to many kilometres per cell',propagation:'Cellular sectors, reflection and diffraction',cycles:7.0,hint:'Cellular systems use many licensed bands. Common sub-6 GHz deployments range from hundreds of MHz to several GHz; some 5G systems also use bands above 24 GHz.',learning:'Lower cellular bands generally cover farther and penetrate buildings better; higher bands offer more spectrum but normally require denser cell deployment.'},
+  {id:'wifi',label:'Wi‑Fi',frequency:'2.4, 5 and 6 GHz',wavelength:'≈12.5, 6 and 5 cm',range:'Usually tens of metres',propagation:'Local multipath radio',cycles:8.5,hint:'Modern Wi‑Fi operates mainly in the 2.4 GHz, 5 GHz, and 6 GHz ranges, depending on device and national regulations.',learning:'Higher-frequency Wi‑Fi usually has shorter wavelength and often less wall penetration than 2.4 GHz. Indoor signals also reach the receiver through reflections and multiple paths.'},
+  {id:'satellite',label:'Satellite communication',frequency:'Many bands; Ku example ≈12–18 GHz',wavelength:'≈2.5–1.7 cm in Ku',range:'Ground ↔ space ↔ ground',propagation:'Long line-of-sight radio path',cycles:9.5,hint:'Satellite systems use several microwave bands such as L, S, C, X, Ku, and Ka. This visualization uses Ku band as a representative example.',learning:'Satellite links need highly directional antennas because of the enormous path length. Higher microwave frequencies enable wide bandwidths but can suffer more atmospheric and rain attenuation.'},
+  {id:'microwave',label:'Ground microwave link',frequency:'Typical point-to-point: ≈6–80 GHz',wavelength:'≈5 cm–3.75 mm',range:'Usually kilometres to tens of kilometres per hop',propagation:'Narrow line-of-sight beam',cycles:10.5,hint:'Terrestrial microwave backhaul uses narrow, highly directional beams between fixed towers. Licensed bands vary widely, commonly from several GHz into millimetre-wave ranges.',learning:'Point-to-point microwave needs a clear line of sight and adequate Fresnel-zone clearance. Highly directional antennas concentrate energy toward the other tower.'}
+ ]
+};
+
+const C={
+  jacket:'#354a61', copper:'#d8843f', dielectric:'#e5ecf4', foil:'#b9c6d4', braid:'#899aaa',
+  white:'#e9edf2', blue:'#347ed0', orange:'#e58b34', green:'#48ad6a', brown:'#8e6044',
+  separator:'#b9c0c8', aramid:'#d7c35a', buffer:'#58d1cd', cladding:'#bdefff', core:'#ffd991',
+  looseTube:'#7cc2ff', gel:'#d9f7ff', tx:'#ffb45f', signal:'#61c8ff', rx:'#82d99b', environment:'#8190a5', satellite:'#d1bcff', beam:'#79d9ff'
+};
+
+let state={media:'twisted',variant:'utp5e',yaw:-0.56,pitch:0.36,zoom:1.0,panX:0,panY:0,explode:0,selected:'jacket',auto:false,time:0,isolated:false,components:[]};
+let drawItems=[],pickItems=[],drag=null,lastTime=performance.now();
+
+function shade(hex,m){
+  const h=hex.replace('#',''),n=parseInt(h,16);
+  let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  r=Math.max(0,Math.min(255,Math.round(r*m)));
+  g=Math.max(0,Math.min(255,Math.round(g*m)));
+  b=Math.max(0,Math.min(255,Math.round(b*m)));
+  return `rgb(${r},${g},${b})`;
+}
+function comp(id,name,role,desc,color,outer,explode,kv){return{id,name,role,desc,color,outer,explode,kv,visible:true}}
+function currentVariant(){return variants[state.media].find(v=>v.id===state.variant)}
+
+function rebuildComponents(){
+  const previous=new Map(state.components.map(c=>[c.id,c.visible]));
+  if(state.media==='twisted'){
+    const extra=[];
+    if(['utp6','futp6a','sftp7'].includes(state.variant)){
+      extra.push(comp('separator','Central pair separator','Crosstalk reduction','A plastic spline keeps the four twisted pairs farther apart, reducing electromagnetic coupling between them.',C.separator,false,[0,0,-.8],{'Common use':'Cat 6 / Cat 6A designs','Effect':'Increases pair spacing'}));
+    }
+    if(['futp6a','sftp7'].includes(state.variant)){
+      extra.unshift(comp('foil','Overall foil shield','Electromagnetic shielding','A conductive foil barrier surrounds the pair bundle and reduces coupling with external electromagnetic fields.',C.foil,true,[0,.75,.65],{'Coverage':'Entire pair bundle','Practical note':'Requires correct termination'}));
+    }
+    if(state.variant==='sftp7'){
+      extra.unshift(comp('braid','Braided overall shield','Overall EMI shielding','A woven conductive shield surrounds the cable bundle, providing robust shielding and a low-impedance interference-current path.',C.braid,true,[0,-.7,.7],{'Shield type':'Conductive braid','Variant':'S/FTP'}));
+    }
+    const pairs=[['blue','Blue',C.blue],['orange','Orange',C.orange],['green','Green',C.green],['brown','Brown',C.brown]];
+    const pairComps=[];
+    pairs.forEach((p,i)=>{
+      if(state.variant==='sftp7') pairComps.push(comp('ps'+i,p[1]+' pair foil','Pair-level shielding','Conductive foil around this individual pair reduces pair-to-pair crosstalk and external interference.',C.foil,false,[0,(i<2?.55:-.55),(i%2?.55:-.55)],{'Coverage':'Individual twisted pair','Benefit':'Pair isolation'}));
+      pairComps.push(comp('ins'+i,p[1]+' pair insulation','Electrical insulation and identification','Colored polymer insulation keeps the two conductors electrically separated while identifying the pair.',p[2],false,[0,(i<2?.38:-.38),(i%2?.38:-.38)],{'Conductors':'2','Twist rate':'Different from neighboring pairs'}));
+      pairComps.push(comp('cu'+i,p[1]+' pair copper','Carries the differential signal','The two copper wires form a balanced pair. Receivers interpret the voltage difference between the conductors.',C.copper,false,[0,(i<2?.38:-.38),(i%2?.38:-.38)],{'Material':'Copper','Signaling':'Balanced / differential'}));
+    });
+    state.components=[
+      comp('jacket','Outer jacket','Mechanical protection','The polymer jacket protects the cable from abrasion, handling, moisture, and installation damage.',C.jacket,true,[0,-1.0,0],{'Layer':'Outermost','Direct signal role':'None'}),
+      ...extra,...pairComps
+    ];
+  }else if(state.media==='coax'){
+    const p={rg58:{loss:'Higher',flex:'High'},rg6:{loss:'Low',flex:'Medium'},rg11:{loss:'Lower',flex:'Low'}}[state.variant];
+    state.components=[
+      comp('jacket','Outer jacket','Mechanical protection','The outer polymer layer protects the coaxial structure against handling and environmental damage.',C.jacket,true,[0,-1.0,0],{'Flexibility':p.flex,'Direct signal role':'None'}),
+      comp('braid','Braided outer conductor','Shield and return conductor','The conductive braid is the outer conductor. It shields the inner signal and provides the return-current path.',C.braid,true,[0,-.7,.65],{'Function':'Shield + return','Geometry':'Concentric'}),
+      comp('foil','Foil shield','High-frequency shielding','A thin conductive foil improves shield coverage, especially at higher frequencies.',C.foil,true,[0,.7,.65],{'Layer':'Inside braid','Benefit':'Improved coverage'}),
+      comp('dielectric','Dielectric insulator','Maintains conductor spacing','The dielectric separates the center and outer conductors. Its geometry and material influence impedance and propagation velocity.',C.dielectric,false,[0,0,-.7],{'Influences':'Impedance and velocity','Role':'Electrical insulation'}),
+      comp('core','Center conductor','Primary signal conductor','The metallic center conductor carries the RF or broadband signal.',C.copper,false,[0,0,.75],{'Material':'Copper / copper-clad in practice','Relative attenuation':p.loss})
+    ];
+  }else if(state.media==='optical'){
+    if(state.variant==='sm_tight'){
+      state.components=[
+        comp('jacket','Outer jacket','Mechanical protection','The outer jacket protects the optical cable from handling and environmental damage.',C.jacket,true,[0,-1.0,0],{'Cable type':'Tight-buffered','Environment':'Common indoors / patch cords'}),
+        comp('aramid','Aramid yarn strength members','Tensile reinforcement','These strong yarns provide tensile strength so pulling forces are not applied directly to the fragile glass fiber.',C.aramid,true,[0,.7,.65],{'Material':'Aramid yarn','Function':'Tension relief'}),
+        comp('buffer','Buffer coating','Fiber protection','The buffer coating provides mechanical protection around the optical fiber and helps with handling and termination.',C.buffer,false,[0,0,-.55],{'Purpose':'Mechanical protection','Approximate position':'Around cladding'}),
+        comp('cladding','Glass cladding','Keeps light confined','The cladding has a lower refractive index than the core, helping keep light inside the core by total internal reflection.',C.cladding,false,[0,0,.25],{'Optical role':'Confinement','Material':'Glass'}),
+        comp('core','Fiber core','Carries the light signal','The core is the central glass region through which the light pulses propagate.',C.core,false,[0,0,.8],{'Mode':'Single-mode','Concept':'Very small core'})
+      ];
+    }else if(state.variant==='mm_tight'){
+      state.components=[
+        comp('jacket','Outer jacket','Mechanical protection','The outer jacket protects the optical cable from handling and environmental damage.',C.jacket,true,[0,-1.0,0],{'Cable type':'Tight-buffered','Environment':'Common in LAN / short links'}),
+        comp('aramid','Aramid yarn strength members','Tensile reinforcement','These yarns absorb pulling stress and help protect the optical fiber from tension.',C.aramid,true,[0,.7,.65],{'Material':'Aramid yarn','Function':'Tension relief'}),
+        comp('buffer','Buffer coating','Fiber protection','The buffer coating protects the glass fiber and makes the cable easier to handle.',C.buffer,false,[0,0,-.55],{'Purpose':'Mechanical protection','Approximate position':'Around cladding'}),
+        comp('cladding','Glass cladding','Keeps light confined','The cladding surrounds the core and helps reflect light back into it because of refractive-index differences.',C.cladding,false,[0,0,.25],{'Optical role':'Confinement','Material':'Glass'}),
+        comp('core','Fiber core','Carries the light signal','The larger multimode core supports multiple light paths, which simplifies coupling but increases modal dispersion.',C.core,false,[0,0,.8],{'Mode':'Multimode','Concept':'Larger core than single-mode'})
+      ];
+    }else{
+      state.components=[
+        comp('jacket','Outer jacket','Mechanical and environmental protection','The thick outer jacket protects the cable from outdoor conditions, handling, and abrasion.',C.jacket,true,[0,-1.0,0],{'Cable type':'Loose-tube outdoor','Environment':'Outdoor / longer runs'}),
+        comp('aramid','Strength members','Tension protection','Strength members help the cable resist pulling forces so that stress is not transferred directly to the fiber.',C.aramid,true,[0,.7,.65],{'Function':'Tension relief','Typical role':'Structural reinforcement'}),
+        comp('tube','Loose tube','Secondary protection','The loose tube surrounds the fiber with extra space so the glass fiber is less affected by external stress.',C.looseTube,false,[0,0,-.55],{'Feature':'Fiber can move slightly','Benefit':'Stress isolation'}),
+        comp('gel','Water-blocking gel / filling compound','Moisture and cushioning protection','A filling compound or gel can help block water ingress and cushion the fiber inside the loose tube.',C.gel,false,[0,0,-.15],{'Purpose':'Water blocking + cushioning','Location':'Inside loose tube'}),
+        comp('cladding','Glass cladding','Keeps light confined','The cladding surrounds the glass core and helps confine light to it.',C.cladding,false,[0,0,.25],{'Optical role':'Confinement','Material':'Glass'}),
+        comp('core','Fiber core','Carries the light signal','The glass core carries the optical signal as pulses of light.',C.core,false,[0,0,.8],{'Signal type':'Optical pulses','Material':'Glass'})
+      ];
+    }
+  }else if(state.media==='wireless'){
+    const v=currentVariant();
+    const signalKV={'Typical frequency':v.frequency,'Typical wavelength':v.wavelength,'Propagation':v.propagation,'Typical reach':v.range};
+    if(['am','fm'].includes(state.variant)){
+      state.components=[
+        comp('tx','Broadcast transmitter + antenna system','Generates and radiates the radio signal','The transmitter feeds physical antenna elements mounted on the mast. These elements radiate electromagnetic energy into the surrounding area.',C.tx,false,[-.3,0,0],{'Service':v.label,'Typical frequency':v.frequency}),
+        comp('signal','Radio wave / coverage','Carries information through free space','The electromagnetic wave propagates through air without a physical cable.',C.signal,false,[0,.4,0],signalKV),
+        comp('rx','Radio receiver','Recovers information from the radio wave','The receiving antenna captures a tiny fraction of the radiated energy and the radio demodulates it.',C.rx,false,[.3,0,0],{'Service':v.label,'Typical reach':v.range}),
+        comp('environment','Coverage / radio horizon','Propagation context','This support visualization shows the approximate coverage region or line-of-sight geometry. Real coverage depends on terrain, antennas, power, interference, and regulations.',C.environment,true,[0,-.45,0],{'Model':'Schematic','Not to scale':'Yes'})
+      ];
+    }else if(state.variant==='tv'){
+      state.components=[
+        comp('tx','Television transmitter + antenna array','Radiates terrestrial TV','The transmitter feeds a VHF/UHF antenna array mounted high on the broadcast tower to distribute television signals over a wide area.',C.tx,false,[-.3,0,0],{'Service':'Terrestrial television','Typical frequency':v.frequency}),
+        comp('signal','Television radio wave / coverage','Carries television through free space','The terrestrial television signal travels from the high broadcast site toward household receiving antennas.',C.signal,false,[0,.4,0],signalKV),
+        comp('rx','Television receiver','Displays the received TV service','A television receives the terrestrial TV service through its tuner and receiving antenna connection.',C.rx,false,[.3,0,0],{'End device':'Television','Typical reach':v.range}),
+        comp('environment','Coverage / radio horizon','Propagation context','This support visualization shows the approximate line-of-sight broadcast region. Real coverage depends on terrain, antenna height, transmitter power, and regulation.',C.environment,true,[0,-.45,0],{'Model':'Schematic','Not to scale':'Yes'})
+      ];
+    }else if(state.variant==='maritime'){
+      state.components=[
+        comp('tx','HF station + antenna','Long-distance radio source','An HF transmitter feeds a physical dipole or vertical antenna installed on the mast. The antenna launches the wave toward the atmosphere and surrounding region.',C.tx,false,[-.3,0,0],{'Band example':'HF 3–30 MHz'}),
+        comp('signal','HF skywave','Long-distance propagation','HF energy can return toward Earth after interaction with ionized layers of the upper atmosphere.',C.signal,false,[0,.35,0],signalKV),
+        comp('rx','Distant HF station + antenna','Receives beyond-horizon radio','A distant mast-mounted HF antenna captures the returned skywave and feeds it into the radio receiver.',C.rx,false,[.3,0,0],{'Typical reach':v.range}),
+        comp('environment','Sea + ionosphere guide','Propagation context','The curved upper guide represents the ionosphere schematically; it is not a solid reflecting surface.',C.environment,true,[0,-.45,0],{'Important':'Ionospheric conditions vary','Model':'Schematic'})
+      ];
+    }else if(state.variant==='cellular'){
+      state.components=[
+        comp('tx','Cellular base station + sector antennas','Serves a geographic cell','Directional sector-panel antennas and radio units are mounted near the top of the tower. The panels divide the surrounding area into coverage sectors.',C.tx,false,[-.3,0,0],{'Typical bands':v.frequency}),
+        comp('signal','Cellular radio sectors','Bidirectional wireless link','The base station and devices exchange radio signals. Buildings and terrain create reflection, diffraction, and shadowing.',C.signal,false,[0,.35,0],signalKV),
+        comp('rx','Mobile devices','Cellular endpoints','Phones and other devices transmit and receive through the serving cell while moving between coverage areas.',C.rx,false,[.3,0,0],{'Network behavior':'Mobility + handover'}),
+        comp('environment','Cell coverage regions','Coverage context','The colored sectors are conceptual cells, not exact boundaries. Real cells overlap and vary with load and propagation.',C.environment,true,[0,-.45,0],{'Model':'Schematic','Boundaries':'Not sharp'})
+      ];
+    }else if(state.variant==='wifi'){
+      state.components=[
+        comp('tx','Wi‑Fi access point','Local wireless transmitter / receiver','The access point communicates with nearby devices over unlicensed or shared spectrum.',C.tx,false,[-.3,0,0],{'Bands':'2.4 / 5 / 6 GHz'}),
+        comp('signal','Wi‑Fi radio waves','Local multipath propagation','Indoor Wi‑Fi reaches devices through a combination of direct paths, reflections, diffraction, and attenuation through materials.',C.signal,false,[0,.35,0],signalKV),
+        comp('rx','Wi‑Fi clients','Wireless endpoints','Phones, laptops, and IoT devices receive and transmit radio frames through the access point.',C.rx,false,[.3,0,0],{'Typical reach':v.range}),
+        comp('environment','Local coverage volume','Coverage context','Coverage decreases with distance and obstacles. The rings are illustrative rather than exact signal-strength contours.',C.environment,true,[0,-.45,0],{'Model':'Schematic','Environment':'Indoor/local'})
+      ];
+    }else if(state.variant==='satellite'){
+      state.components=[
+        comp('tx','Uplink ground station + dish','Transmits toward the satellite','A pole-mounted parabolic dish, feed assembly, and outdoor radio concentrate microwave energy into a narrow uplink beam. A local end device supplies the traffic.',C.tx,false,[-.35,0,0],{'Representative band':'Ku example','Hardware':'Dish + feed + outdoor radio'}),
+        comp('satellite','Communications satellite','Space relay','The satellite receives an uplink, processes or translates it, and retransmits a downlink toward another coverage area.',C.satellite,false,[0,.6,0],{'Role':'Relay / transponder','Location':'Space'}),
+        comp('signal','Uplink + downlink','Long-distance microwave path','Two long directional paths connect the ground stations through the satellite.',C.signal,false,[0,.35,0],signalKV),
+        comp('rx','Downlink ground station + dish','Receives satellite downlink','A pole-mounted dish, feed/LNB assembly, and receiver radio collect the weak downlink and deliver it to a local end device.',C.rx,false,[.35,0,0],{'Hardware':'Dish + feed/LNB + receiver','Typical reach':'Very large geographic footprint'}),
+        comp('environment','Earth / orbit context','Propagation context','The Earth arc and orbit guide are schematic and not dimensionally scaled.',C.environment,true,[0,-.45,0],{'Model':'Schematic','Scale':'Compressed'})
+      ];
+    }else if(state.variant==='microwave'){
+      state.components=[
+        comp('tx','Microwave tower A + dish','Directional transmitter','A parabolic antenna and outdoor radio unit are installed on the tower and form a narrow microwave beam toward the remote site.',C.tx,false,[-.3,0,0],{'Typical bands':v.frequency}),
+        comp('signal','Point-to-point microwave beam','Carries high-capacity traffic','A narrow line-of-sight beam transports data between fixed sites.',C.signal,false,[0,.35,0],signalKV),
+        comp('rx','Microwave tower B + dish','Directional receiver','A matching tower-mounted dish and radio unit are precisely aligned with the transmitting site.',C.rx,false,[.3,0,0],{'Typical hop':v.range}),
+        comp('environment','Fresnel-zone guide','Clearance context','The translucent guide represents the Fresnel zone. Obstacles inside it can reduce received signal even if the optical line of sight is technically clear.',C.environment,true,[0,-.45,0],{'Requirement':'Line of sight + Fresnel clearance'})
+      ];
+    }
+  }
+
+  state.components.forEach(c=>{if(previous.has(c.id)) c.visible=previous.get(c.id)});
+  const defaultId=state.media==='wireless'?'signal':'jacket';
+  if(!state.components.some(c=>c.id===state.selected)) state.selected=defaultId;
+  refreshUI();
+}
+
+function refreshVariants(){
+  variantSelect.innerHTML='';
+  variants[state.media].forEach(v=>{
+    const o=document.createElement('option');
+    o.value=v.id;o.textContent=v.label;variantSelect.appendChild(o);
+  });
+  state.variant=variants[state.media][0].id;
+  variantSelect.value=state.variant;
+}
+function refreshUI(){
+  const v=currentVariant();
+  $('variantHint').textContent=v.hint;
+  $('learningText').textContent=v.learning;
+  $('mediaBadge').textContent=state.media==='twisted'?'Twisted pair':state.media==='coax'?'Coaxial cable':state.media==='optical'?'Optical fiber':'Wireless services';
+  $('variantBadge').textContent=v.label;
+  const wireless=state.media==='wireless';
+  $('freqBadge').style.display=wireless?'block':'none';
+  $('waveBadge').style.display=wireless?'block':'none';
+  $('freqBadge').textContent=wireless?'Frequency: '+v.frequency:'';
+  $('waveBadge').textContent=wireless?'λ: '+v.wavelength:'';
+  $('variantLabel').textContent=wireless?'Wireless service':'Variation';
+  $('explodeLabel').textContent=wireless?'Scene separation':'Layer separation';
+  $('componentHeading').textContent=wireless?'Scene elements':'Components';
+  $('hideOuterBtn').textContent=wireless?'Hide support visuals':'Remove outer layers';
+  $('visibleBadge').textContent=state.components.filter(c=>c.visible).length+(wireless?' elements visible':' components visible');
+  $('explodeValue').textContent=Math.round(state.explode*100)+'%';
+  componentList.innerHTML='';
+  state.components.forEach(c=>{
+    const row=document.createElement('div');
+    row.className='component-row'+(c.id===state.selected?' selected':'');
+    const sw=document.createElement('span');sw.className='swatch';sw.style.background=c.color;
+    const main=document.createElement('button');
+    main.type='button';main.className='comp-main';
+    main.innerHTML=`<div class="comp-name">${c.name}</div><div class="comp-sub">${c.visible?'Visible':'Removed'}</div>`;
+    main.addEventListener('click',()=>select(c.id));
+    const tog=document.createElement('button');
+    tog.type='button';tog.className='tiny';
+    tog.textContent=c.visible?'Remove':'Restore';
+    tog.addEventListener('click',()=>{c.visible=!c.visible;refreshUI()});
+    row.append(sw,main,tog);
+    componentList.appendChild(row);
+  });
+  updateDetails();
+}
+function updateDetails(){
+  const c=state.components.find(x=>x.id===state.selected)||state.components[0];
+  if(!c) return;
+  $('detailsTitle').textContent=c.name;
+  $('detailsRole').textContent=c.role;
+  $('detailsText').textContent=c.desc;
+  $('detailsKV').innerHTML='';
+  Object.entries(c.kv||{}).forEach(([k,v])=>{
+    let a=document.createElement('div'),b=document.createElement('div');
+    a.textContent=k;b.textContent=v;$('detailsKV').append(a,b);
+  });
+  $('toggleSelectedBtn').textContent=c.visible?'Remove selected':'Restore selected';
+  $('isolateBtn').textContent=state.isolated?'Show all components':'Isolate';
+}
+function select(id){if(state.components.some(c=>c.id===id)){state.selected=id;refreshUI()}}
+function visible(id){const c=state.components.find(x=>x.id===id);return !!(c&&c.visible)}
+function explodeOf(id){const c=state.components.find(x=>x.id===id);if(!c)return[0,0,0];return c.explode.map(v=>v*state.explode*2.2)}
+
+function rotatePoint(p){
+  let [x,y,z]=p,cy=Math.cos(state.yaw),sy=Math.sin(state.yaw),cp=Math.cos(state.pitch),sp=Math.sin(state.pitch);
+  let x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y;
+  let y2=y1*cp-z1*sp,z2=y1*sp+z1*cp;
+  return[x1,y2,z2];
+}
+function project(p,w,h){
+  const r=rotatePoint(p),cam=13,den=Math.max(4,cam-r[2]),f=Math.min(w,h)*1.05*state.zoom;
+  return{x:w/2+state.panX+r[0]*f/den,y:h/2+state.panY-r[1]*f/den,z:r[2],s:f/den};
+}
+function pushLine(id,a,b,r,color,alpha=1){
+  const e=explodeOf(id);
+  a=[a[0]+e[0],a[1]+e[1],a[2]+e[2]];
+  b=[b[0]+e[0],b[1]+e[1],b[2]+e[2]];
+  drawItems.push({type:'line',id,a,b,r,color,alpha,depth:(rotatePoint(a)[2]+rotatePoint(b)[2])/2});
+}
+function pushPoly(id,pts,color,alpha=1,stroke=null){
+  const e=explodeOf(id);
+  pts=pts.map(p=>[p[0]+e[0],p[1]+e[1],p[2]+e[2]]);
+  drawItems.push({type:'poly',id,pts,color,alpha,stroke,depth:pts.reduce((s,p)=>s+rotatePoint(p)[2],0)/pts.length});
+}
+function cylinderSurface(id,x1,x2,cy,cz,r,color,alpha=1,segments=28,cap=true){
+  if(!visible(id))return;
+  for(let i=0;i<segments;i++){
+    let a=i*Math.PI*2/segments,b=(i+1)*Math.PI*2/segments;
+    let p1=[x1,cy+Math.cos(a)*r,cz+Math.sin(a)*r],p2=[x2,cy+Math.cos(a)*r,cz+Math.sin(a)*r],p3=[x2,cy+Math.cos(b)*r,cz+Math.sin(b)*r],p4=[x1,cy+Math.cos(b)*r,cz+Math.sin(b)*r];
+    pushPoly(id,[p1,p2,p3,p4],i%2?shade(color,1.03):shade(color,.88),alpha);
+  }
+  if(cap){
+    const pts=[];for(let i=0;i<segments;i++){let a=i*Math.PI*2/segments;pts.push([x2,cy+Math.cos(a)*r,cz+Math.sin(a)*r])}
+    pushPoly(id,pts,color,Math.min(1,alpha+.08),shade(color,.7));
+  }
+}
+function annulus(id,x,cy,cz,ro,ri,color,alpha=1,segments=32){
+  if(!visible(id))return;
+  for(let i=0;i<segments;i++){
+    let a=i*Math.PI*2/segments,b=(i+1)*Math.PI*2/segments;
+    pushPoly(id,[[x,cy+Math.cos(a)*ro,cz+Math.sin(a)*ro],[x,cy+Math.cos(b)*ro,cz+Math.sin(b)*ro],[x,cy+Math.cos(b)*ri,cz+Math.sin(b)*ri],[x,cy+Math.cos(a)*ri,cz+Math.sin(a)*ri]],color,alpha);
+  }
+}
+function helix(id,length,turns,cy,cz,phase,orbitR,tubeR,color,x0=.65){
+  if(!visible(id))return;
+  let N=150,prev=null;
+  for(let i=0;i<=N;i++){
+    let t=i/N,a=phase+t*Math.PI*2*turns,p=[-length/2+t*length+x0,cy+Math.cos(a)*orbitR,cz+Math.sin(a)*orbitR];
+    if(prev)pushLine(id,prev,p,tubeR,color,1);
+    prev=p;
+  }
+}
+function braid(id,r,x1,x2,color){
+  if(!visible(id))return;
+  for(let k=0;k<10;k++){
+    let phase=k*Math.PI*2/10,prevA=null,prevB=null,N=80;
+    for(let i=0;i<=N;i++){
+      let t=i/N,x=x1+t*(x2-x1),a=phase+t*Math.PI*8,b=phase-t*Math.PI*8;
+      let pA=[x,Math.cos(a)*r,Math.sin(a)*r],pB=[x,Math.cos(b)*r,Math.sin(b)*r];
+      if(prevA)pushLine(id,prevA,pA,.018,color,.78);
+      if(prevB)pushLine(id,prevB,pB,.018,color,.78);
+      prevA=pA;prevB=pB;
+    }
+  }
+}
+function longitudinalBundle(id,ringR,count,x1,x2,color,rad=.035,wave=0.18){
+  if(!visible(id))return;
+  for(let k=0;k<count;k++){
+    let phase=k*Math.PI*2/count,prev=null,N=70;
+    for(let i=0;i<=N;i++){
+      let t=i/N,x=x1+t*(x2-x1),y=Math.cos(phase)*ringR+Math.sin(t*Math.PI*4+phase)*wave,z=Math.sin(phase)*ringR+Math.cos(t*Math.PI*4+phase)*wave*.4;
+      let p=[x,y,z];
+      if(prev)pushLine(id,prev,p,rad,color,.95);
+      prev=p;
+    }
+  }
+}
+function box(id,cx,cy,cz,sx,sy,sz,color,alpha=1){
+  if(!visible(id))return;
+  const x0=cx-sx/2,x1=cx+sx/2,y0=cy-sy/2,y1=cy+sy/2,z0=cz-sz/2,z1=cz+sz/2;
+  const v=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
+  const faces=[[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[0,3,7,4]];
+  faces.forEach(f=>pushPoly(id,f.map(i=>v[i]),color,alpha,shade(color,.7)));
+}
+
+function seg(id,a,b,r,color,alpha=1){if(visible(id))pushLine(id,a,b,r,color,alpha)}
+function circle3(id,cx,cy,cz,r,color,alpha=.7,plane='xz'){
+  if(!visible(id))return;
+  let prev=null,N=60;
+  for(let i=0;i<=N;i++){
+    const a=i*Math.PI*2/N;
+    let p;
+    if(plane==='xz')p=[cx+Math.cos(a)*r,cy,cz+Math.sin(a)*r];
+    else if(plane==='xy')p=[cx+Math.cos(a)*r,cy+Math.sin(a)*r,cz];
+    else p=[cx,cy+Math.cos(a)*r,cz+Math.sin(a)*r];
+    if(prev)pushLine(id,prev,p,.018,color,alpha);
+    prev=p;
+  }
+}
+function tower(id,x,z,h=3,color=C.tx){
+  if(!visible(id))return;
+  const y0=-2.0,y1=y0+h,w=.42;
+  seg(id,[x-w,y0,z-w],[x,y1,z],.035,color,1);
+  seg(id,[x+w,y0,z-w],[x,y1,z],.035,color,1);
+  seg(id,[x-w,y0,z+w],[x,y1,z],.035,color,1);
+  seg(id,[x+w,y0,z+w],[x,y1,z],.035,color,1);
+  for(let k=0;k<5;k++){
+    const y=y0+h*(k/5),ww=w*(1-k/5);
+    seg(id,[x-ww,y,z],[x+ww,y,z],.022,color,.9);
+    seg(id,[x,y,z-ww],[x,y,z+ww],.022,color,.9);
+  }
+  seg(id,[x,y1,z],[x,y1+.55,z],.045,color,1);
+}
+function radioDevice(id,x,y,z,scale=1,color=C.rx){
+  if(!visible(id))return;
+  box(id,x,y,z,.42*scale,.78*scale,.16*scale,color,.95);
+  seg(id,[x-.14*scale,y+.45*scale,z],[x+.14*scale,y+.45*scale,z],.02,'#dfe8f5',.8);
+}
+function dish(id,x,y,z,flip=1,color=C.tx){
+  if(!visible(id))return;
+  seg(id,[x,y-.65,z],[x,y+.2,z],.05,color,1);
+  seg(id,[x,y+.05,z],[x+.55*flip,y+.35,z],.035,color,1);
+  for(let k=-4;k<=4;k++){
+    const yy=y+.35+k*.07;
+    seg(id,[x+.30*flip,yy,z],[x+.65*flip,y+.35,z],.018,color,.9);
+  }
+}
+function waveLine(id,a,b,cycles,amp,color=C.signal,alpha=.95){
+  if(!visible(id))return;
+  let prev=null,N=140;
+  for(let i=0;i<=N;i++){
+    const t=i/N,phase=t*Math.PI*2*cycles-state.time*4.2;
+    const p=[
+      a[0]+(b[0]-a[0])*t,
+      a[1]+(b[1]-a[1])*t+Math.sin(phase)*amp,
+      a[2]+(b[2]-a[2])*t+Math.cos(phase)*amp*.35
+    ];
+    if(prev)pushLine(id,prev,p,.028,color,alpha);
+    prev=p;
+  }
+}
+function curvedWave(id,a,b,height,cycles,color=C.signal){
+  if(!visible(id))return;
+  let prev=null,N=150;
+  for(let i=0;i<=N;i++){
+    const t=i/N;
+    const baseY=(1-t)*a[1]+t*b[1]+4*height*t*(1-t);
+    const phase=t*Math.PI*2*cycles-state.time*3.2;
+    const p=[a[0]+(b[0]-a[0])*t,baseY+Math.sin(phase)*.10,a[2]+(b[2]-a[2])*t+Math.cos(phase)*.08];
+    if(prev)pushLine(id,prev,p,.03,color,.95);
+    prev=p;
+  }
+}
+function coverageRings(id,cx,cy,cz,maxR,color=C.signal,count=6,speed=.55){
+  if(!visible(id))return;
+  for(let k=0;k<count;k++){
+    const u=(state.time*speed+k/count)%1;
+    const r=.35+u*maxR;
+    circle3(id,cx,cy,cz,r,color,.72*(1-u)+.08,'xz');
+  }
+}
+function fresnelGuide(id,a,b,maxR=.75,color=C.environment){
+  if(!visible(id))return;
+  const N=13;
+  for(let i=1;i<N;i++){
+    const t=i/N,rr=Math.sin(Math.PI*t)*maxR;
+    const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t;
+    circle3(id,x,y,z,rr,color,.22,'yz');
+  }
+}
+
+function buildScene(){
+  drawItems=[];
+  if(state.media==='twisted') buildTwisted();
+  else if(state.media==='coax') buildCoax();
+  else if(state.media==='optical') buildOptical();
+  else buildWireless();
+}
+function buildTwisted(){
+  const shieldOverall=['futp6a','sftp7'].includes(state.variant),braided=state.variant==='sftp7',sep=['utp6','futp6a','sftp7'].includes(state.variant);
+  cylinderSurface('jacket',-4.2,1.62,0,0,1.64,C.jacket,.78,34,false);
+  annulus('jacket',1.62,0,0,1.64,1.46,C.jacket,.95,34);
+  if(braided) braid('braid',1.40,-3.7,2.05,C.braid);
+  if(shieldOverall) cylinderSurface('foil',-3.7,2.08,0,0,braided?1.32:1.43,C.foil,.26,32,false);
+  if(sep){box('separator',.55,0,0,8.0,.11,1.25,C.separator,.9);box('separator',.55,0,0,8.0,1.25,.11,C.separator,.9)}
+  const centers=[[-.58,.58],[.58,.58],[-.58,-.58],[.58,-.58]],cols=[C.blue,C.orange,C.green,C.brown];
+  centers.forEach((q,i)=>{
+    if(state.variant==='sftp7') cylinderSurface('ps'+i,-3.25,2.28,q[0],q[1],.36,C.foil,.22,22,false);
+    helix('ins'+i,8.7,7.3+i*1.0,q[0],q[1],0,.19,.108,cols[i],.7);
+    helix('ins'+i,8.7,7.3+i*1.0,q[0],q[1],Math.PI,.19,.108,C.white,.7);
+    helix('cu'+i,8.7,7.3+i*1.0,q[0],q[1],0,.19,.045,C.copper,.7);
+    helix('cu'+i,8.7,7.3+i*1.0,q[0],q[1],Math.PI,.19,.045,C.copper,.7);
+  });
+}
+function buildCoax(){
+  const p={rg58:{o:1.36,s:1.13,d:.91,c:.17},rg6:{o:1.55,s:1.28,d:1.03,c:.20},rg11:{o:1.76,s:1.46,d:1.18,c:.24}}[state.variant];
+  cylinderSurface('jacket',-4.15,1.45,0,0,p.o,C.jacket,.82,36,false);
+  annulus('jacket',1.45,0,0,p.o,p.s+.05,C.jacket,.96,36);
+  braid('braid',p.s,-3.65,1.95,C.braid);
+  cylinderSurface('foil',-3.5,2.08,0,0,p.s-.08,C.foil,.23,34,false);
+  cylinderSurface('dielectric',-3.28,2.45,0,0,p.d,C.dielectric,.55,34,true);
+  cylinderSurface('core',-4.0,3.65,0,0,p.c,C.copper,1,26,true);
+}
+function buildOptical(){
+  if(state.variant==='sm_tight'){
+    cylinderSurface('jacket',-4.15,1.50,0,0,1.38,C.jacket,.80,34,false);
+    annulus('jacket',1.50,0,0,1.38,1.10,C.jacket,.95,34);
+    longitudinalBundle('aramid',0.85,12,-3.65,2.05,C.aramid,.03,.10);
+    cylinderSurface('buffer',-3.25,2.45,0,0,.72,C.buffer,.48,34,true);
+    cylinderSurface('cladding',-3.90,3.20,0,0,.18,C.cladding,.72,28,true);
+    cylinderSurface('core',-4.12,3.75,0,0,.055,C.core,1,18,true);
+  }else if(state.variant==='mm_tight'){
+    cylinderSurface('jacket',-4.15,1.50,0,0,1.38,C.jacket,.80,34,false);
+    annulus('jacket',1.50,0,0,1.38,1.10,C.jacket,.95,34);
+    longitudinalBundle('aramid',0.85,12,-3.65,2.05,C.aramid,.03,.10);
+    cylinderSurface('buffer',-3.25,2.45,0,0,.72,C.buffer,.48,34,true);
+    cylinderSurface('cladding',-3.90,3.20,0,0,.23,C.cladding,.72,28,true);
+    cylinderSurface('core',-4.12,3.75,0,0,.11,C.core,1,20,true);
+  }else{
+    cylinderSurface('jacket',-4.20,1.52,0,0,1.62,C.jacket,.82,36,false);
+    annulus('jacket',1.52,0,0,1.62,1.25,C.jacket,.96,36);
+    longitudinalBundle('aramid',1.02,14,-3.75,2.02,C.aramid,.032,.08);
+    cylinderSurface('tube',-3.40,2.40,0,0,.76,C.looseTube,.42,34,true);
+    cylinderSurface('gel',-3.15,2.70,0,0,.56,C.gel,.34,34,true);
+    cylinderSurface('cladding',-3.88,3.05,0,0,.16,C.cladding,.72,24,true);
+    cylinderSurface('core',-4.08,3.60,0,0,.06,C.core,1,18,true);
+  }
+}
+
+function buildWireless(){
+  const v=currentVariant();
+  if(state.variant==='am'){
+    tower('tx',-3.2,0,3.2,C.tx);
+    radioDevice('rx',3.25,-1.55,.15,.75,C.rx);
+    coverageRings('signal',-3.2,-.05,0,6.5,C.signal,6,.30);
+    curvedWave('signal',[-3.2,.9,0],[3.15,-1.1,0],1.3,v.cycles,C.signal);
+    if(visible('environment')){
+      seg('environment',[-5.2,-2.0,-2.4],[5.2,-2.0,-2.4],.022,C.environment,.55);
+      seg('environment',[-5.2,-2.0,2.4],[5.2,-2.0,2.4],.022,C.environment,.55);
+    }
+  }else if(state.variant==='maritime'){
+    tower('tx',-3.7,0,2.3,C.tx);
+    tower('rx',3.7,0,2.0,C.rx);
+    curvedWave('signal',[-3.7,.3,0],[3.7,.2,0],3.5,v.cycles,C.signal);
+    if(visible('environment')){
+      let prev=null;
+      for(let i=0;i<=90;i++){
+        const t=i/90,x=-5+t*10,y=2.7+Math.cos((t-.5)*Math.PI)*.65,p=[x,y,0];
+        if(prev)pushLine('environment',prev,p,.025,C.environment,.5);
+        prev=p;
+      }
+      seg('environment',[-5,-2,0],[5,-2,0],.035,'#4f7d9b',.7);
+    }
+  }else if(state.variant==='fm'||state.variant==='tv'){
+    const h=state.variant==='tv'?4.0:3.4;
+    tower('tx',-3.3,0,h,C.tx);
+    radioDevice('rx',3.1,-1.55,.2,.8,C.rx);
+    waveLine('signal',[-3.3,-2+h+.35,0],[3.05,-1.15,0],v.cycles,.12,C.signal,.95);
+    coverageRings('signal',-3.3,-.15,0,state.variant==='tv'?5.7:5.0,C.signal,5,.48);
+    if(visible('environment')){
+      seg('environment',[-3.3,-2+h+.35,0],[3.05,-1.15,0],.018,C.environment,.4);
+      circle3('environment',-3.3,-1.95,0,state.variant==='tv'?5.5:4.7,C.environment,.18,'xz');
+    }
+  }else if(state.variant==='cellular'){
+    tower('tx',0,0,3.3,C.tx);
+    radioDevice('rx',-3.1,-1.55,-1.0,.75,C.rx);
+    radioDevice('rx',3.0,-1.55,.9,.70,C.rx);
+    radioDevice('rx',1.3,-1.55,-2.5,.58,C.rx);
+    waveLine('signal',[0,1.6,0],[-3.0,-1.1,-1.0],v.cycles,.08,C.signal,.9);
+    waveLine('signal',[0,1.6,0],[2.9,-1.1,.9],v.cycles,.08,C.signal,.9);
+    waveLine('signal',[0,1.6,0],[1.3,-1.15,-2.5],v.cycles,.08,C.signal,.75);
+    if(visible('environment')){
+      circle3('environment',0,-1.95,0,2.1,'#4d88c7',.25,'xz');
+      circle3('environment',0,-1.95,0,3.5,'#4d88c7',.16,'xz');
+      circle3('environment',0,-1.95,0,4.8,'#4d88c7',.10,'xz');
+    }
+  }else if(state.variant==='wifi'){
+    if(visible('tx')){
+      box('tx',-1.8,-1.55,0,.85,.28,.62,C.tx,.95);
+      seg('tx',[-2.08,-1.4,0],[-2.08,-.65,0],.035,C.tx,1);
+      seg('tx',[-1.52,-1.4,0],[-1.52,-.65,0],.035,C.tx,1);
+    }
+    radioDevice('rx',2.3,-1.5,.65,.70,C.rx);
+    radioDevice('rx',1.2,-1.58,-1.8,.55,C.rx);
+    coverageRings('signal',-1.8,-1.4,0,4.7,C.signal,7,.8);
+    waveLine('signal',[-1.8,-.8,0],[2.25,-1.05,.65],v.cycles,.07,C.signal,.9);
+    waveLine('signal',[-1.8,-.8,0],[1.15,-1.18,-1.8],v.cycles,.07,C.signal,.75);
+    if(visible('environment')){
+      box('environment',.15,-1.6,-.55,.10,2.2,4.0,C.environment,.18);
+      box('environment',1.7,-1.55,-.3,.10,1.6,2.8,C.environment,.13);
+    }
+  }else if(state.variant==='satellite'){
+    dish('tx',-3.6,-1.2,0,1,C.tx);
+    dish('rx',3.6,-1.2,0,-1,C.rx);
+    if(visible('satellite')){
+      box('satellite',0,3.5,0,.85,.42,.65,C.satellite,.96);
+      seg('satellite',[-.42,3.5,0],[-1.15,3.5,0],.025,C.satellite,.9);
+      seg('satellite',[.42,3.5,0],[1.15,3.5,0],.025,C.satellite,.9);
+      box('satellite',-1.45,3.5,0,.62,.18,1.15,'#6d93cf',.8);
+      box('satellite',1.45,3.5,0,.62,.18,1.15,'#6d93cf',.8);
+    }
+    waveLine('signal',[-3.05,-.85,0],[0,3.35,0],v.cycles,.045,C.signal,.95);
+    waveLine('signal',[0,3.35,0],[3.05,-.85,0],v.cycles,.045,C.signal,.95);
+    if(visible('environment')){
+      let prev=null;
+      for(let i=0;i<=100;i++){
+        const a=Math.PI*1.10+i/100*Math.PI*.80,p=[Math.cos(a)*5.2,-5.1+Math.sin(a)*5.2,0];
+        if(prev)pushLine('environment',prev,p,.04,'#517ba0',.7);
+        prev=p;
+      }
+      circle3('environment',0,3.5,0,2.1,C.environment,.18,'xz');
+    }
+  }else if(state.variant==='microwave'){
+    tower('tx',-3.8,0,3.2,C.tx);
+    tower('rx',3.8,0,3.2,C.rx);
+    dish('tx',-3.55,.65,0,1,C.tx);
+    dish('rx',3.55,.65,0,-1,C.rx);
+    waveLine('signal',[-3.0,.95,0],[3.0,.95,0],v.cycles,.045,C.beam,.98);
+    seg('signal',[-3.0,.87,-.10],[3.0,.87,-.10],.018,C.beam,.45);
+    seg('signal',[-3.0,1.03,.10],[3.0,1.03,.10],.018,C.beam,.45);
+    fresnelGuide('environment',[-3.0,.95,0],[3.0,.95,0],.85,C.environment);
+  }
+}
+
+function drawBackground(w,h){
+  ctx.clearRect(0,0,w,h);
+  const g=ctx.createRadialGradient(w*.5,h*.42,20,w*.5,h*.45,Math.max(w,h)*.65);
+  g.addColorStop(0,'#16263d');g.addColorStop(.55,'#0a1421');g.addColorStop(1,'#060b12');
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.globalAlpha=.32;ctx.strokeStyle='#20354c';ctx.lineWidth=1;
+  const baseY=h*.79+state.panY*.08;
+  for(let i=-8;i<=8;i++){ctx.beginPath();ctx.moveTo(w*.5+i*55,baseY-170);ctx.lineTo(w*.5+i*90,baseY+80);ctx.stroke()}
+  for(let j=0;j<7;j++){ctx.beginPath();ctx.moveTo(0,baseY-150+j*38);ctx.lineTo(w,baseY-150+j*38);ctx.stroke()}
+  ctx.restore();
+}
+function drawScene(){
+  const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(rect.width)),h=Math.max(1,Math.floor(rect.height));
+  if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  drawBackground(w,h);buildScene();pickItems=[];
+  drawItems.sort((a,b)=>a.depth-b.depth);
+  drawItems.forEach(item=>{
+    const selected=item.id===state.selected;
+    ctx.save();
+    if(item.type==='line'){
+      const a=project(item.a,w,h),b=project(item.b,w,h),lw=Math.max(1.2,item.r*((a.s+b.s)/2)*2);
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=item.color;ctx.globalAlpha=item.alpha;ctx.lineCap='round';ctx.lineWidth=lw;
+      if(selected && !(state.media==='wireless' && item.id==='signal')){ctx.shadowColor='#56a8ff';ctx.shadowBlur=7}
+      ctx.stroke();
+      pickItems.push({type:'line',id:item.id,a,b,width:Math.max(8,lw+5),depth:item.depth});
+    }else{
+      const pts=item.pts.map(p=>project(p,w,h));
+      ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
+      ctx.fillStyle=item.color;ctx.globalAlpha=item.alpha;
+      if(selected && !(state.media==='wireless' && item.id==='signal')){ctx.shadowColor='#56a8ff';ctx.shadowBlur=8}
+      ctx.fill();
+      if(item.stroke){ctx.strokeStyle=item.stroke;ctx.globalAlpha=Math.min(1,item.alpha+.15);ctx.lineWidth=1;ctx.stroke()}
+      pickItems.push({type:'poly',id:item.id,pts,depth:item.depth});
+    }
+    ctx.restore();
+  });
+
+  ctx.save();ctx.translate(w-56,h-58);ctx.font='10px system-ui';
+  [['X',[1,0,0],'#ff8d8d'],['Y',[0,1,0],'#80d99d'],['Z',[0,0,1],'#7db6ff']].forEach(([lab,v,col])=>{
+    let r=rotatePoint(v);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(r[0]*25,-r[1]*25);ctx.stroke();
+    ctx.fillText(lab,r[0]*29-3,-r[1]*29+3);
+  });
+  ctx.restore();
+}
+function pointInPoly(x,y,pts){
+  let inside=false;
+  for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+    let xi=pts[i].x,yi=pts[i].y,xj=pts[j].x,yj=pts[j].y;
+    if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi+1e-9)+xi)) inside=!inside;
+  }
+  return inside;
+}
+function distSeg(px,py,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy;
+  if(!l2) return Math.hypot(px-a.x,py-a.y);
+  let t=Math.max(0,Math.min(1,((px-a.x)*dx+(py-a.y)*dy)/l2));
+  return Math.hypot(px-(a.x+t*dx),py-(a.y+t*dy));
+}
+function pick(x,y){
+  for(let i=pickItems.length-1;i>=0;i--){
+    const p=pickItems[i];
+    if(p.type==='line'&&distSeg(x,y,p.a,p.b)<=p.width/2) return p.id;
+    if(p.type==='poly'&&pointInPoly(x,y,p.pts)) return p.id;
+  }
+  return null;
+}
+
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,button:e.button,shift:e.shiftKey,moved:false};canvas.classList.add('dragging')});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>2) drag.moved=true;
+  if(drag.button===2||drag.shift){state.panX+=dx;state.panY+=dy}
+  else{state.yaw+=dx*.009;state.pitch=Math.max(-1.45,Math.min(1.45,state.pitch+dy*.009))}
+  drag.x=e.clientX;drag.y=e.clientY;
+});
+canvas.addEventListener('pointerup',e=>{
+  if(drag&&!drag.moved&&drag.button===0){
+    const r=canvas.getBoundingClientRect(),id=pick(e.clientX-r.left,e.clientY-r.top);
+    if(id) select(id);
+  }
+  drag=null;canvas.classList.remove('dragging');
+});
+canvas.addEventListener('pointercancel',()=>{drag=null;canvas.classList.remove('dragging')});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{e.preventDefault();state.zoom=Math.max(.48,Math.min(2.35,state.zoom*Math.exp(-e.deltaY*.0012)))},{passive:false});
+
+let touchDist=0;
+canvas.addEventListener('touchstart',e=>{if(e.touches.length===2) touchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)},{passive:true});
+canvas.addEventListener('touchmove',e=>{if(e.touches.length===2&&touchDist){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);state.zoom=Math.max(.48,Math.min(2.35,state.zoom*d/touchDist));touchDist=d}},{passive:true});
+
+mediaSelect.addEventListener('change',()=>{
+  state.media=mediaSelect.value;
+  refreshVariants();
+  state.selected=state.media==='wireless'?'signal':'jacket';
+  state.components=[];
+  state.isolated=false;
+  state.explode=0;
+  $('explodeRange').value=0;
+  state.zoom=(state.media==='wireless' && state.variant==='am')?.72:1;
+  rebuildComponents();
+});
+variantSelect.addEventListener('change',()=>{
+  state.variant=variantSelect.value;
+  state.selected=state.media==='wireless'?'signal':'jacket';
+  state.components=[];
+  state.isolated=false;
+  state.zoom=(state.media==='wireless' && state.variant==='am')?.72:(state.media==='wireless'?.95:1);
+  rebuildComponents();
+});
+$('explodeRange').addEventListener('input',e=>{state.explode=Number(e.target.value)/100;refreshUI()});
+$('resetViewBtn').addEventListener('click',()=>{state.yaw=-.56;state.pitch=.36;state.zoom=1;state.panX=state.panY=0});
+$('showAllBtn').addEventListener('click',()=>{state.isolated=false;state.components.forEach(c=>c.visible=true);refreshUI()});
+$('hideOuterBtn').addEventListener('click',()=>{state.isolated=false;state.components.forEach(c=>{if(c.outer)c.visible=false});refreshUI()});
+$('explodeBtn').addEventListener('click',()=>{state.explode=state.explode>0?0:.72;$('explodeRange').value=Math.round(state.explode*100);refreshUI()});
+$('autoRotateBtn').addEventListener('click',e=>{state.auto=!state.auto;e.currentTarget.setAttribute('aria-pressed',String(state.auto));e.currentTarget.textContent=state.auto?'Stop rotation':'Auto rotate'});
+$('toggleSelectedBtn').addEventListener('click',()=>{const c=state.components.find(x=>x.id===state.selected);if(c){c.visible=!c.visible;refreshUI()}});
+$('isolateBtn').addEventListener('click',()=>{
+  if(state.isolated){
+    state.components.forEach(c=>c.visible=true);
+    state.isolated=false;
+  }else{
+    state.components.forEach(c=>c.visible=c.id===state.selected);
+    state.isolated=true;
+  }
+  refreshUI();
+});
+
+
+// Performance-oriented wireless primitives.
+// They replace the earlier high-segment versions while preserving the same visual behavior.
+circle3 = function(id,cx,cy,cz,r,color,alpha=.7,plane='xz'){
+  if(!visible(id))return;
+  let prev=null,N=28;
+  for(let i=0;i<=N;i++){
+    const a=i*Math.PI*2/N;
+    let p;
+    if(plane==='xz')p=[cx+Math.cos(a)*r,cy,cz+Math.sin(a)*r];
+    else if(plane==='xy')p=[cx+Math.cos(a)*r,cy+Math.sin(a)*r,cz];
+    else p=[cx,cy+Math.cos(a)*r,cz+Math.sin(a)*r];
+    if(prev)pushLine(id,prev,p,.018,color,alpha);
+    prev=p;
+  }
+};
+
+tower = function(id,x,z,h=3,color=C.tx){
+  if(!visible(id))return;
+  const y0=-2.0,y1=y0+h,w=.42;
+  seg(id,[x-w,y0,z-w],[x,y1,z],.035,color,1);
+  seg(id,[x+w,y0,z-w],[x,y1,z],.035,color,1);
+  seg(id,[x-w,y0,z+w],[x,y1,z],.035,color,1);
+  seg(id,[x+w,y0,z+w],[x,y1,z],.035,color,1);
+  for(let k=0;k<4;k++){
+    const y=y0+h*(k/4),ww=w*(1-k/4);
+    seg(id,[x-ww,y,z],[x+ww,y,z],.022,color,.9);
+    seg(id,[x,y,z-ww],[x,y,z+ww],.022,color,.9);
+  }
+  seg(id,[x,y1,z],[x,y1+.55,z],.045,color,1);
+};
+
+function monopoleAntenna(id,x,z,topY,color=C.tx){
+  if(!visible(id))return;
+  seg(id,[x,topY,z],[x,topY+1.05,z],.045,color,1);
+  seg(id,[x,topY+.95,z],[x-.48,topY+.62,z],.018,color,.9);
+  seg(id,[x,topY+.95,z],[x+.48,topY+.62,z],.018,color,.9);
+}
+function fmDipoleArray(id,x,z,topY,color=C.tx){
+  if(!visible(id))return;
+  seg(id,[x,topY-.15,z],[x,topY+.95,z],.04,color,1);
+  for(let i=0;i<4;i++){
+    const y=topY+.02+i*.25;
+    seg(id,[x-.42,y,z],[x+.42,y,z],.024,color,.95);
+    seg(id,[x-.36,y,z-.10],[x+.36,y,z+.10],.018,color,.8);
+  }
+}
+function tvPanelArray(id,x,z,topY,color=C.tx){
+  if(!visible(id))return;
+  seg(id,[x,topY-.2,z],[x,topY+.95,z],.04,color,1);
+  for(let i=0;i<3;i++){
+    const y=topY+.06+i*.28;
+    box(id,x-.23,y,z,.30,.18,.12,color,.96);
+    box(id,x+.23,y,z,.30,.18,.12,color,.96);
+  }
+}
+function hfDipole(id,x,z,topY,color=C.tx){
+  if(!visible(id))return;
+  seg(id,[x,topY,z],[x,topY+.50,z],.035,color,1);
+  seg(id,[x-1.0,topY+.48,z],[x+1.0,topY+.48,z],.024,color,.95);
+  seg(id,[x,topY+.48,z],[x,topY,z],.018,color,.8);
+  seg(id,[x-1.0,topY+.48,z],[x-.75,topY+.12,z],.015,color,.6);
+  seg(id,[x+1.0,topY+.48,z],[x+.75,topY+.12,z],.015,color,.6);
+}
+function cellularPanels(id,x,z,topY,color=C.tx){
+  if(!visible(id))return;
+  const rr=.24;
+  for(let i=0;i<3;i++){
+    const a=i*Math.PI*2/3,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;
+    box(id,px,topY+.22,pz,.13,.72,.20,color,.98);
+    seg(id,[x,topY-.12,z],[px,topY-.05,pz],.018,color,.75);
+  }
+  box(id,x,topY-.28,z,.48,.20,.34,'#8899ac',.9);
+}
+function television(id,x,y,z,scale=1,color=C.rx){
+  if(!visible(id))return;
+  box(id,x,y,z,.95*scale,.58*scale,.14*scale,color,.96);
+  box(id,x,y,z-.075*scale,.76*scale,.40*scale,.025*scale,'#18283a',1);
+  seg(id,[x,y-.35*scale,z],[x,y-.55*scale,z],.04,color,1);
+  seg(id,[x-.28*scale,y-.55*scale,z],[x+.28*scale,y-.55*scale,z],.035,color,1);
+}
+function laptop(id,x,y,z,scale=1,color=C.rx){
+  if(!visible(id))return;
+  box(id,x,y,z,.72*scale,.46*scale,.08*scale,color,.95);
+  box(id,x,y-.34*scale,z,.82*scale,.08*scale,.55*scale,'#7f91a7',.92);
+}
+function groundStation(id,x,z,flip=1,color=C.tx){
+  if(!visible(id))return;
+  const y=-1.20;
+  seg(id,[x,-2,z],[x,y+.55,z],.06,color,1);
+  dish(id,x,y+.45,z,flip,color);
+  box(id,x,y-.15,z+.30,.38,.28,.28,'#8798aa',.95);
+  seg(id,[x,y-.02,z+.16],[x,y+.45,z],.016,'#d2dbe6',.8);
+}
+function microwaveDishOnTower(id,x,z,topY,flip,color){
+  if(!visible(id))return;
+  const yy=topY-.55;
+  seg(id,[x,yy,z],[x+.25*flip,yy+.10,z],.025,color,.9);
+  for(let k=-3;k<=3;k++){
+    const dy=k*.055;
+    seg(id,[x+.18*flip,yy+.10+dy,z],[x+.53*flip,yy+.10,z],.014,color,.95);
+  }
+  box(id,x-.10*flip,yy-.18,z,.24,.22,.24,'#8495a8',.92);
+}
+
+waveLine = function(id,a,b,cycles,amp,color=C.signal,alpha=.95){
+  if(!visible(id))return;
+  let prev=null,N=44;
+  for(let i=0;i<=N;i++){
+    const t=i/N,phase=t*Math.PI*2*cycles-state.time*3.3;
+    const p=[
+      a[0]+(b[0]-a[0])*t,
+      a[1]+(b[1]-a[1])*t+Math.sin(phase)*amp,
+      a[2]+(b[2]-a[2])*t+Math.cos(phase)*amp*.35
+    ];
+    if(prev)pushLine(id,prev,p,.032,color,alpha);
+    prev=p;
+  }
+};
+
+curvedWave = function(id,a,b,height,cycles,color=C.signal){
+  if(!visible(id))return;
+  let prev=null,N=52;
+  for(let i=0;i<=N;i++){
+    const t=i/N,baseY=(1-t)*a[1]+t*b[1]+4*height*t*(1-t);
+    const phase=t*Math.PI*2*cycles-state.time*2.7;
+    const p=[a[0]+(b[0]-a[0])*t,baseY+Math.sin(phase)*.10,a[2]+(b[2]-a[2])*t+Math.cos(phase)*.08];
+    if(prev)pushLine(id,prev,p,.034,color,.95);
+    prev=p;
+  }
+};
+
+coverageRings = function(id,cx,cy,cz,maxR,color=C.signal,count=4,speed=.55){
+  if(!visible(id))return;
+  count=Math.min(count,4);
+  for(let k=0;k<count;k++){
+    const u=(state.time*speed+k/count)%1,r=.45+u*maxR;
+    circle3(id,cx,cy,cz,r,color,.62*(1-u)+.08,'xz');
+  }
+};
+
+fresnelGuide = function(id,a,b,maxR=.75,color=C.environment){
+  if(!visible(id))return;
+  const N=7;
+  for(let i=1;i<N;i++){
+    const t=i/N,rr=Math.sin(Math.PI*t)*maxR;
+    const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t;
+    circle3(id,x,y,z,rr,color,.18,'yz');
+  }
+};
+
+buildWireless = function(){
+  const v=currentVariant();
+
+  if(state.variant==='am'){
+    const txX=-5.2,rxX=5.0;
+    tower('tx',txX,0,3.7,C.tx);
+    monopoleAntenna('tx',txX,0,1.7,C.tx);
+    radioDevice('rx',rxX,-1.55,.15,.82,C.rx);
+
+    coverageRings('signal',txX,-.12,0,10.5,C.signal,4,.18);
+    curvedWave('signal',[txX,1.55,0],[rxX,-1.05,0],2.0,v.cycles,C.signal);
+
+    if(visible('environment')){
+      seg('environment',[-7.2,-2.0,-3.2],[7.2,-2.0,-3.2],.022,C.environment,.45);
+      seg('environment',[-7.2,-2.0,3.2],[7.2,-2.0,3.2],.022,C.environment,.45);
+      let prev=null;
+      for(let i=0;i<=32;i++){
+        const t=i/32,x=-6.8+t*13.6,y=3.0+Math.cos((t-.5)*Math.PI)*.8,p=[x,y,0];
+        if(prev)pushLine('environment',prev,p,.022,C.environment,.28);
+        prev=p;
+      }
+    }
+
+  }else if(state.variant==='maritime'){
+    tower('tx',-3.9,0,2.6,C.tx);
+    hfDipole('tx',-3.9,0,.6,C.tx);
+    tower('rx',3.9,0,2.3,C.rx);
+    hfDipole('rx',3.9,0,.3,C.rx);
+    curvedWave('signal',[-3.9,.7,0],[3.9,.45,0],3.5,v.cycles,C.signal);
+
+    if(visible('environment')){
+      let prev=null;
+      for(let i=0;i<=36;i++){
+        const t=i/36,x=-5+t*10,y=2.7+Math.cos((t-.5)*Math.PI)*.65,p=[x,y,0];
+        if(prev)pushLine('environment',prev,p,.025,C.environment,.5);
+        prev=p;
+      }
+      seg('environment',[-5,-2,0],[5,-2,0],.035,'#4f7d9b',.7);
+    }
+
+  }else if(state.variant==='fm'){
+    const h=3.6,txX=-3.3;
+    tower('tx',txX,0,h,C.tx);
+    fmDipoleArray('tx',txX,0,-2+h+.38,C.tx);
+    radioDevice('rx',3.1,-1.55,.2,.8,C.rx);
+    waveLine('signal',[txX,-2+h+.85,0],[3.05,-1.15,0],v.cycles,.11,C.signal,.95);
+    coverageRings('signal',txX,-.15,0,5.1,C.signal,4,.38);
+    if(visible('environment')){
+      seg('environment',[txX,-2+h+.85,0],[3.05,-1.15,0],.018,C.environment,.35);
+      circle3('environment',txX,-1.95,0,4.8,C.environment,.15,'xz');
+    }
+
+  }else if(state.variant==='tv'){
+    const h=4.2,txX=-3.3;
+    tower('tx',txX,0,h,C.tx);
+    tvPanelArray('tx',txX,0,-2+h+.30,C.tx);
+    television('rx',3.2,-1.35,.2,.95,C.rx);
+    waveLine('signal',[txX,-2+h+.85,0],[3.0,-1.0,.2],v.cycles,.10,C.signal,.95);
+    coverageRings('signal',txX,-.15,0,5.8,C.signal,4,.34);
+    if(visible('environment')){
+      seg('environment',[txX,-2+h+.85,0],[3.0,-1.0,.2],.018,C.environment,.35);
+      circle3('environment',txX,-1.95,0,5.5,C.environment,.15,'xz');
+    }
+
+  }else if(state.variant==='cellular'){
+    tower('tx',0,0,3.5,C.tx);
+    cellularPanels('tx',0,0,1.35,C.tx);
+    radioDevice('rx',-3.1,-1.55,-1.0,.75,C.rx);
+    radioDevice('rx',3.0,-1.55,.9,.70,C.rx);
+    radioDevice('rx',1.3,-1.55,-2.5,.58,C.rx);
+    waveLine('signal',[0,1.55,0],[-3.0,-1.1,-1.0],v.cycles,.07,C.signal,.86);
+    waveLine('signal',[0,1.55,0],[2.9,-1.1,.9],v.cycles,.07,C.signal,.86);
+    waveLine('signal',[0,1.55,0],[1.3,-1.15,-2.5],v.cycles,.07,C.signal,.68);
+    if(visible('environment')){
+      circle3('environment',0,-1.95,0,2.1,'#4d88c7',.22,'xz');
+      circle3('environment',0,-1.95,0,3.5,'#4d88c7',.14,'xz');
+      circle3('environment',0,-1.95,0,4.8,'#4d88c7',.09,'xz');
+    }
+
+  }else if(state.variant==='wifi'){
+    if(visible('tx')){
+      box('tx',-1.8,-1.55,0,.85,.28,.62,C.tx,.95);
+      seg('tx',[-2.08,-1.4,0],[-2.08,-.65,0],.035,C.tx,1);
+      seg('tx',[-1.52,-1.4,0],[-1.52,-.65,0],.035,C.tx,1);
+    }
+    radioDevice('rx',2.3,-1.5,.65,.70,C.rx);
+    radioDevice('rx',1.2,-1.58,-1.8,.55,C.rx);
+    coverageRings('signal',-1.8,-1.4,0,4.7,C.signal,4,.58);
+    waveLine('signal',[-1.8,-.8,0],[2.25,-1.05,.65],v.cycles,.06,C.signal,.84);
+    waveLine('signal',[-1.8,-.8,0],[1.15,-1.18,-1.8],v.cycles,.06,C.signal,.65);
+    if(visible('environment')){
+      box('environment',.15,-1.6,-.55,.10,2.2,4.0,C.environment,.16);
+      box('environment',1.7,-1.55,-.3,.10,1.6,2.8,C.environment,.11);
+    }
+
+  }else if(state.variant==='satellite'){
+    groundStation('tx',-3.9,0,1,C.tx);
+    groundStation('rx',3.9,0,-1,C.rx);
+    laptop('tx',-5.0,-1.45,.15,.78,C.tx);
+    laptop('rx',5.0,-1.45,.15,.78,C.rx);
+    seg('tx',[-4.65,-1.45,.15],[-3.9,-1.35,.18],.018,'#a9b6c6',.85);
+    seg('rx',[4.65,-1.45,.15],[3.9,-1.35,.18],.018,'#a9b6c6',.85);
+
+    if(visible('satellite')){
+      box('satellite',0,3.55,0,.85,.42,.65,C.satellite,.96);
+      seg('satellite',[-.42,3.55,0],[-1.15,3.55,0],.025,C.satellite,.9);
+      seg('satellite',[.42,3.55,0],[1.15,3.55,0],.025,C.satellite,.9);
+      box('satellite',-1.45,3.55,0,.62,.18,1.15,'#6d93cf',.8);
+      box('satellite',1.45,3.55,0,.62,.18,1.15,'#6d93cf',.8);
+    }
+
+    waveLine('signal',[-3.35,-.40,0],[0,3.35,0],v.cycles,.04,C.signal,.90);
+    waveLine('signal',[0,3.35,0],[3.35,-.40,0],v.cycles,.04,C.signal,.90);
+
+    if(visible('environment')){
+      let prev=null;
+      for(let i=0;i<=44;i++){
+        const a=Math.PI*1.10+i/44*Math.PI*.80,p=[Math.cos(a)*5.2,-5.1+Math.sin(a)*5.2,0];
+        if(prev)pushLine('environment',prev,p,.04,'#517ba0',.7);
+        prev=p;
+      }
+      circle3('environment',0,3.55,0,2.1,C.environment,.16,'xz');
+    }
+
+  }else if(state.variant==='microwave'){
+    tower('tx',-3.8,0,3.4,C.tx);
+    tower('rx',3.8,0,3.4,C.rx);
+    microwaveDishOnTower('tx',-3.8,0,1.4,1,C.tx);
+    microwaveDishOnTower('rx',3.8,0,1.4,-1,C.rx);
+    waveLine('signal',[-3.28,.95,0],[3.28,.95,0],v.cycles,.035,C.beam,.96);
+    seg('signal',[-3.28,.88,-.08],[3.28,.88,-.08],.016,C.beam,.38);
+    seg('signal',[-3.28,1.02,.08],[3.28,1.02,.08],.016,C.beam,.38);
+    fresnelGuide('environment',[-3.28,.95,0],[3.28,.95,0],.82,C.environment);
+  }
+};
+
+refreshVariants();
+rebuildComponents();
+
+let lastRender=0;
+const FRAME_INTERVAL=1000/30;
+function frame(t){
+  requestAnimationFrame(frame);
+  if(t-lastRender<FRAME_INTERVAL)return;
+  const dt=Math.min(.06,(t-lastTime)/1000);
+  lastTime=t;
+  lastRender=t;
+  state.time=t/1000;
+  if(state.auto) state.yaw+=dt*.45;
+  drawScene();
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

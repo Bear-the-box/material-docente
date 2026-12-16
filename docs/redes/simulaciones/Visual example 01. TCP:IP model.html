@@ -1,0 +1,2352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TCP/IP 5-Layer 3D Visual Simulator</title>
+<style>
+  :root{
+    --bg0:#04101b;
+    --bg1:#091927;
+    --panel:#0b1523dd;
+    --panel-solid:#0a1422;
+    --panel2:#0d1c2f;
+    --line:#25425b;
+    --line2:#315a7a;
+    --text:#eef8ff;
+    --muted:#9bb4c7;
+    --muted2:#7991a5;
+    --accent:#5ed8ff;
+    --accent2:#8bf0ff;
+    --app:#b58cff;
+    --transport:#67d7ff;
+    --network:#ffd166;
+    --link:#7ee7a8;
+    --physical:#ff8eb0;
+    --good:#7fe8b1;
+    --warn:#ffd67c;
+    --bad:#ff8e8e;
+    --shadow:0 16px 40px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:
+    radial-gradient(circle at 20% 15%,rgba(96,170,255,.10),transparent 28%),
+    radial-gradient(circle at 80% 20%,rgba(141,93,255,.10),transparent 25%),
+    radial-gradient(circle at 50% 100%,rgba(66,174,255,.08),transparent 35%),
+    linear-gradient(135deg,var(--bg0),var(--bg1));
+    color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
+  button,select,input,textarea{font:inherit}
+  .app{display:grid;grid-template-columns:330px minmax(0,1fr) 360px;grid-template-rows:1fr 128px;height:100vh}
+  .panel{background:var(--panel);backdrop-filter:blur(16px);border:1px solid rgba(62,102,134,.35);box-shadow:var(--shadow);overflow:auto}
+  .left{grid-column:1;grid-row:1/3;padding:18px 18px 22px 18px;border-right:none;border-radius:0 22px 22px 0}
+  .right{grid-column:3;grid-row:1/3;padding:18px;border-left:none;border-radius:22px 0 0 22px}
+  .viewer{grid-column:2;grid-row:1;position:relative;overflow:hidden;min-width:0}
+  .timeline{grid-column:2;grid-row:2;margin:0 12px 12px 12px;padding:12px 14px;background:var(--panel);backdrop-filter:blur(16px);
+    border:1px solid rgba(62,102,134,.35);border-radius:18px;box-shadow:var(--shadow)}
+  h1{margin:0;font-size:22px;letter-spacing:.01em}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#cfe7f5;margin:18px 0 10px}
+  h3{font-size:16px;margin:0 0 10px}
+  p{margin:6px 0;line-height:1.5}
+  .sub{font-size:12px;color:var(--muted);line-height:1.45}
+  label{display:block;margin:10px 0 6px;font-size:14px;color:#bfd5e6}
+  textarea,input[type=text],input[type=number],select{
+    width:100%;background:#0c1b2b;border:1px solid #2b4962;border-radius:12px;color:var(--text);padding:10px 11px;outline:none
+  }
+  textarea:focus,input[type=text]:focus,select:focus{border-color:#58d9ff;box-shadow:0 0 0 3px rgba(94,216,255,.12)}
+  textarea{height:78px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tri{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  input[type=range]{width:100%;accent-color:#61dbff}
+  .value{float:right;font-weight:700;color:#eaf9ff}
+  .check{display:flex;gap:8px;align-items:flex-start;color:#c5d9e8;font-size:12px;margin:10px 0}
+  .check input{margin-top:2px;accent-color:#61dbff}
+  .btnbar{display:flex;gap:9px;flex-wrap:wrap}
+  button{cursor:pointer;border:1px solid #396382;background:#0d2335;color:#ecf8ff;padding:9px 12px;border-radius:12px;
+    transition:.18s ease;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  button:hover{background:#12324b;border-color:#5ea3d0;transform:translateY(-1px)}
+  button.primary{background:linear-gradient(180deg,#11779a,#0d5f7e);border-color:#42daf8}
+  button.primary:hover{background:linear-gradient(180deg,#1390ba,#0e6f95)}
+  button.ghost{background:#0a1928}
+  .sep{height:1px;background:linear-gradient(90deg,transparent,rgba(81,122,152,.55),transparent);margin:16px 0}
+  .mini{font-size:11px;color:var(--muted);line-height:1.45}
+  .viewerChrome{position:absolute;inset:0;pointer-events:none}
+  #canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .topBar{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;gap:12px}
+  .glassCard{pointer-events:none;max-width:46%;padding:12px 14px;border-radius:16px;
+    background:linear-gradient(180deg,rgba(11,23,36,.82),rgba(9,18,29,.72));border:1px solid rgba(92,138,170,.35);
+    box-shadow:0 12px 34px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.04)}
+  .glassCard .title{font-size:14px;font-weight:800}
+  .glassCard .detail{margin-top:4px;font-size:13px;color:#afc7d8;line-height:1.45}
+  .bottomLeftHelp{position:absolute;left:16px;bottom:14px;padding:8px 10px;border-radius:12px;background:rgba(7,18,30,.68);
+    border:1px solid rgba(80,124,157,.35);font-size:13px;color:#b4cbda}
+  .legend{position:absolute;right:16px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:65%}
+  .legend span{padding:6px 8px;border-radius:10px;border:1px solid rgba(95,137,168,.35);font-size:10px;background:rgba(7,18,30,.72)}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+  
+  
+  .mapHead .main{font-size:11px;font-weight:800}
+  .mapHead .small{font-size:9px;color:#89a8bc}
+  
+  
+  
+  
+  
+  
+  .transport{display:flex;align-items:center;gap:10px}
+  .transport button{min-width:44px}
+  .scrub{flex:1}
+  .timeRow{display:flex;justify-content:space-between;margin-top:6px;font-size:10px;color:var(--muted)}
+  .timelineStages{display:flex;gap:5px;margin-top:9px;height:22px}
+  .tlseg{flex:1;position:relative;border-radius:8px;border:1px solid #2a4560;background:#132538;overflow:hidden;cursor:pointer}
+  .tlseg span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;color:#bdd4e4}
+  .tlseg.done{background:linear-gradient(180deg,#13576c,#103a47);border-color:#44cbe2}
+  .tlseg.current{border-color:#93f3ff;box-shadow:0 0 0 1px rgba(147,243,255,.20) inset, 0 0 18px rgba(94,216,255,.18)}
+  .pill{padding:5px 9px;border-radius:999px;border:1px solid #32516a;background:#0a1a2a;font-size:12px;color:#cfe7f7}
+  .layerBtns{display:flex;flex-direction:column;gap:8px}
+  .layerBtn{display:flex;justify-content:space-between;align-items:center;padding:10px 11px;border-radius:12px;border:1px solid #29455c;background:#0b1a2a;cursor:pointer}
+  .layerBtn:hover,.layerBtn.active{background:#102338;border-color:#67d7ff;box-shadow:0 0 0 1px rgba(103,215,255,.12) inset}
+  .layerLeft{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700}
+  .swatch{width:10px;height:10px;border-radius:4px}
+  .layerPdu{font-size:12px;color:#9eb7c8}
+  .card{padding:12px;border-radius:16px;background:rgba(10,24,37,.82);border:1px solid rgba(71,114,144,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+  .metricGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .metric{padding:11px;border-radius:14px;background:#0b1d2e;border:1px solid #27435a}
+  .metric .n{font-size:18px;font-weight:800}
+  .metric .k{margin-top:4px;font-size:12px;color:#95aec1;text-transform:uppercase;letter-spacing:.08em}
+  .packetList{display:flex;flex-direction:column;gap:7px;max-height:240px;overflow:auto}
+  .packetItem{padding:8px 10px;border-radius:12px;background:#0b1c2c;border:1px solid #27435b;cursor:pointer}
+  .packetItem.active{border-color:#63d7ff;background:#0e2436;box-shadow:0 0 0 1px rgba(99,215,255,.12) inset}
+  .packetTop{display:flex;justify-content:space-between;gap:10px;font-size:11px;font-weight:700}
+  .packetBar{height:6px;border-radius:999px;background:#183246;overflow:hidden;margin-top:7px}
+  .packetBar i{display:block;height:100%;background:linear-gradient(90deg,#6ed5ff,#7ee7a8)}
+  .hint{font-size:12px;color:#8fa7ba}
+  .statusline{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:11px}
+  .ok{color:var(--good)} .warn{color:var(--warn)} .loss{color:var(--bad)}
+  .hidden{display:none!important}
+  @media(max-width:1260px){
+    .app{grid-template-columns:300px minmax(0,1fr) 330px}
+  }
+  @media(max-width:1000px){
+    html,body{overflow:auto}
+    .app{display:block;height:auto}
+    .left,.right{border-radius:0;margin:0}
+    .viewer{height:720px}
+    .timeline{margin:12px}
+    
+  }
+
+
+
+
+.flowList{display:flex;flex-direction:column;gap:8px}
+  .flowItem{padding:9px 10px;border-radius:12px;background:#0b1d2d;border:1px solid #29445c}
+  .flowItem b{font-size:11px}
+  .flowItem .mini{margin-top:4px}
+  .chunkRow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chunk{padding:6px 8px;border-radius:10px;background:#10263a;border:1px solid #31526b;font-size:12px;color:#def3ff}
+  .chunk.active{border-color:#68ddff;box-shadow:0 0 0 1px rgba(104,221,255,.18) inset;background:#123049}
+  .sizeSteps{display:flex;flex-direction:column;gap:7px}
+  .sizeStep{display:grid;grid-template-columns:88px 1fr auto;gap:8px;align-items:center;padding:7px 8px;border-radius:11px;background:#0b1d2d;border:1px solid #27445b}
+  .sizeLabel{font-size:10px;font-weight:700}
+  .sizeBar{height:8px;border-radius:999px;background:#173149;overflow:hidden}
+  .sizeBar i{display:block;height:100%;background:linear-gradient(90deg,#67d7ff,#ffd166)}
+  .sizeVal{font-size:12px;color:#dcefff;font-weight:700}
+  .sizeStep.added{box-shadow:0 0 0 1px rgba(126,231,168,.12) inset}
+  .sizeStep.removed{box-shadow:0 0 0 1px rgba(255,142,176,.12) inset}
+
+
+  .messageFlowBox{
+    position:absolute;left:16px;top:110px;z-index:25;
+    width:330px;padding:12px;border-radius:15px;
+    background:rgba(7,18,30,.86);
+    border:1px solid rgba(94,216,255,.35);
+    box-shadow:0 12px 30px rgba(0,0,0,.3);
+    font-size:11px;
+  }
+  .messageFlowTitle{font-weight:800;color:#eaf8ff;margin-bottom:8px}
+  .messageChunks{display:flex;flex-wrap:wrap;gap:5px}
+  .messageChunk{
+    padding:4px 7px;border-radius:8px;
+    background:#10263a;border:1px solid #31526b;
+    color:#cfeeff;font-size:9px;
+  }
+  .messageChunk.sent{
+    background:#113c3b;border-color:#7ee7a8;
+  }
+  .messageChunk.active{
+    background:#123b55;border-color:#67d7ff;
+  }
+
+
+
+  .nodeCountControl{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:10px;align-items:center}
+  .nodeCountControl input[type=number]{width:100%;background:#0c1b2b;border:1px solid #2b4962;border-radius:10px;color:var(--text);padding:7px 8px;text-align:center;outline:none}
+  .nodeCountControl input[type=number]:focus{border-color:#58d9ff;box-shadow:0 0 0 3px rgba(94,216,255,.12)}
+
+  .advancedToggle{
+    width:100%;
+    text-align:left;
+    margin-top:12px;
+    background:#0b1d2d;
+    border:1px solid #29445c;
+    font-weight:700;
+  }
+  .advancedPanel{
+    display:none;
+    margin-top:10px;
+    padding:10px;
+    border-radius:14px;
+    background:rgba(8,20,34,.75);
+    border:1px solid #29445c;
+  }
+  .advancedPanel.open{display:block}
+  .controlGroupTitle{
+    font-size:13px;
+    font-weight:800;
+    color:#eaf8ff;
+    margin-top:14px;
+  }
+.queuePacket{
+ padding:5px 8px;border-radius:8px;
+ background:#10263a;border:1px solid #31526b;
+ margin:3px;display:inline-block;font-size:12px
+}
+.queuePacket.waiting{opacity:.65}
+.queuePacket.sending{border-color:#67d7ff;background:#123b55}
+.queueBitsTooltip{
+    position:fixed;z-index:9999;display:none;max-width:420px;padding:10px 12px;
+    border-radius:12px;background:rgba(4,15,26,.96);border:1px solid #5bd9ff;
+    color:#eefdff;box-shadow:0 12px 30px rgba(0,0,0,.4);
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.45;
+    word-break:break-all;pointer-events:none
+  }
+  .queuePacket{cursor:help}
+
+
+/* ---------- Responsive layout: desktop, laptop/tablet, mobile ---------- */
+html, body{
+  width:100%;
+  max-width:100%;
+}
+
+.app{
+  width:100%;
+  max-width:100vw;
+  height:100dvh;
+  min-height:0;
+  grid-template-columns:clamp(280px,21vw,330px) minmax(0,1fr) clamp(300px,23vw,360px);
+  grid-template-rows:minmax(0,1fr) auto;
+}
+
+.panel,.left,.right,.viewer,.timeline{min-width:0;min-height:0}
+.left,.right{overscroll-behavior:contain}
+.viewer{isolation:isolate}
+.timeline{min-height:116px}
+
+.topBar{
+  max-width:100%;
+  align-items:flex-start;
+}
+.glassCard{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.messageFlowBox{
+  width:min(330px,calc(100% - 32px));
+  max-height:calc(100% - 235px);
+  overflow:auto;
+}
+.bottomLeftHelp{
+  max-width:48%;
+  overflow-wrap:anywhere;
+}
+.legend{max-width:52%}
+
+/* Compact laptop / landscape tablet: prioritize the simulation canvas.
+   Controls stay in a narrow left rail; analysis moves below the canvas. */
+@media (max-width:1279px) and (min-width:821px){
+  html,body{overflow:auto}
+  .app{
+    display:grid;
+    grid-template-columns:clamp(260px,28vw,300px) minmax(0,1fr);
+    grid-template-rows:minmax(540px,calc(100dvh - 132px)) auto auto;
+    width:100%;
+    height:auto;
+    min-height:100dvh;
+  }
+  .left{
+    grid-column:1;
+    grid-row:1 / 4;
+    border-radius:0 20px 20px 0;
+    max-height:100dvh;
+    position:sticky;
+    top:0;
+    align-self:start;
+  }
+  .viewer{
+    grid-column:2;
+    grid-row:1;
+    min-height:540px;
+  }
+  .timeline{
+    grid-column:2;
+    grid-row:2;
+    margin:10px 12px 12px;
+  }
+  .right{
+    grid-column:2;
+    grid-row:3;
+    border-radius:18px;
+    margin:0 12px 12px;
+    overflow:visible;
+  }
+}
+
+/* Mobile / portrait tablet: natural document flow with a large canvas. */
+@media (max-width:820px){
+  html,body{height:auto;min-height:100%;overflow:auto}
+  .app{
+    display:flex;
+    flex-direction:column;
+    width:100%;
+    max-width:100%;
+    height:auto;
+    min-height:100dvh;
+  }
+  .left{
+    order:1;
+    width:100%;
+    overflow:visible;
+    border-radius:0;
+  }
+  .viewer{
+    order:2;
+    width:100%;
+    height:clamp(560px,72svh,760px);
+    min-height:560px;
+  }
+  .timeline{
+    order:3;
+    width:auto;
+    margin:12px;
+  }
+  .right{
+    order:4;
+    width:100%;
+    overflow:visible;
+    border-radius:0;
+  }
+}
+
+/* Narrow phones. */
+@media (max-width:560px){
+  .left,.right{padding:14px}
+  h1{font-size:20px}
+  .row,.tri{grid-template-columns:1fr}
+  .viewer{
+    height:620px;
+    min-height:620px;
+  }
+  .topBar{
+    left:10px;
+    right:10px;
+    top:10px;
+    display:grid;
+    grid-template-columns:1fr;
+    gap:8px;
+  }
+  .glassCard{
+    max-width:none;
+    padding:9px 11px;
+  }
+  .glassCard .detail{font-size:11px}
+  .messageFlowBox{
+    left:10px;
+    top:146px;
+    width:calc(100% - 20px);
+    max-height:145px;
+    padding:9px;
+  }
+  .bottomLeftHelp{
+    left:10px;
+    right:10px;
+    bottom:66px;
+    max-width:none;
+    font-size:11px;
+    text-align:center;
+  }
+  .legend{
+    left:10px;
+    right:10px;
+    bottom:10px;
+    max-width:none;
+    justify-content:center;
+    gap:5px;
+  }
+  .legend span{font-size:9px;padding:5px 6px}
+  .transport{flex-wrap:wrap}
+  .transport .scrub{
+    order:2;
+    flex:1 1 100%;
+  }
+  .timelineStages{
+    overflow-x:auto;
+    min-height:24px;
+    padding-bottom:2px;
+  }
+  .tlseg{min-width:22px}
+  .timeRow{gap:12px;flex-wrap:wrap}
+  .metricGrid{grid-template-columns:1fr 1fr}
+  .sizeStep{grid-template-columns:74px minmax(0,1fr) auto}
+}
+
+@media (max-width:390px){
+  .metricGrid{grid-template-columns:1fr}
+  .viewer{height:600px;min-height:600px}
+  .sizeStep{grid-template-columns:1fr auto}
+  .sizeStep > div:nth-child(2){grid-column:1 / -1;grid-row:2}
+}
+
+/* Short landscape screens need scrolling instead of a crushed canvas. */
+@media (max-height:650px) and (min-width:821px){
+  html,body{overflow:auto}
+  .app{height:auto;min-height:650px}
+  .viewer{min-height:500px}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel left">
+    <h1>TCP/IP 5-Layer Visual Simulator</h1>
+    <div class="sub">A polished interactive teaching simulator for Application, Transport, Network, Data Link, and Physical behavior across end devices and intermediate routers.</div>
+<h2>Scenario</h2>
+    <label>Message</label>
+    <textarea id="message">Hello! Can we meet after class?</textarea>
+
+    <div class="row">
+      <div>
+        <label>Application</label>
+        <select id="appType">
+          <option value="Chat">Chat / Messaging</option>
+          <option value="Web">Web / HTTPS</option>
+          <option value="Email">Email / SMTP</option>
+          <option value="File">File transfer</option>
+          <option value="Voice">Voice call</option>
+        </select>
+      </div>
+      <div>
+        <label>Transport</label>
+        <select id="transport">
+          <option value="TCP">TCP</option>
+          <option value="UDP">UDP</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Sender device</label>
+        <select id="senderType">
+          <option>Laptop</option>
+          <option>Smartphone</option>
+          <option>Desktop</option>
+          <option>IoT Sensor</option>
+        </select>
+      </div>
+      <div>
+        <label>Receiver device</label>
+        <select id="receiverType">
+          <option>Smartphone</option>
+          <option>Laptop</option>
+          <option>Desktop</option>
+          <option>Server</option>
+        </select>
+      </div>
+    </div>
+<div class="controlGroupTitle">Routing graph</div>
+    <label>Intermediate network nodes <span class="value" id="routersVal">6</span></label>
+    <div class="nodeCountControl">
+      <input id="routers" type="range" min="0" max="12" step="1" value="6" aria-label="Intermediate network nodes">
+      <input id="routersNumber" type="number" min="0" max="12" step="1" value="6" aria-label="Exact number of intermediate network nodes">
+    </div>
+    <div class="mini" style="margin-top:6px">Change the number of routers in the graph. The topology and active route are regenerated automatically. Click a router in the scene to disable or re-enable it and observe rerouting.</div>
+
+    <button class="advancedToggle" id="advancedToggle">⚙ Advanced network options</button>
+        <div class="advancedPanel" id="advancedPanel">
+        <h2>Network path</h2>
+    <div class="row">
+      <div>
+        <label>Access medium</label>
+        <select id="medium">
+          <option value="Wi-Fi">Wi-Fi</option>
+          <option value="Ethernet">Ethernet</option>
+          <option value="Fiber">Fiber</option>
+          <option value="Cellular">Cellular</option>
+        </select>
+      </div>
+      <div>
+        <label>Conditions</label>
+        <select id="condition">
+          <option value="Clean">Clean</option>
+          <option value="Busy">Busy / Queuing</option>
+          <option value="Noisy">Noisy</option>
+          <option value="Lossy">Lossy</option>
+        </select>
+      </div>
+    </div>
+
+
+    <label>Link MTU <span class="value" id="mtuVal">700 B</span></label>
+    <input id="mtu" type="range" min="180" max="1500" step="20" value="700">
+
+    <label>Transport payload target <span class="value" id="segmentVal">900 B</span></label>
+    <input id="segmentSize" type="range" min="80" max="1400" step="20" value="900">
+
+    <label>Animation speed <span class="value" id="speedVal">1.0×</span></label>
+    <input id="speed" type="range" min="0.25" max="3" step="0.25" value="1">
+
+    <label class="check"><input id="forceFragment" type="checkbox" checked> Allow IP fragmentation when the IP packet is larger than the configured MTU.</label>
+    <label class="check"><input id="showBits" type="checkbox" checked> Show Physical-layer bits/signals during link transmission.</label>
+    <label class="check"><input id="showAllPackets" type="checkbox"> Show all fragments in the scene instead of only the selected one.</label>
+
+        </div>
+    <div class="sep"></div>
+    <div class="btnbar">
+      <button class="primary" id="rebuild">Rebuild simulation</button>
+      <button id="randomize">Random example</button>
+      <button class="ghost" id="resetCamera">Reset camera</button>
+    </div>
+
+    <div class="sep"></div>
+    <div class="mini">
+      <b>Important:</b> Sender and receiver use all five layers. Intermediate routers visibly process the three layers that matter for ordinary packet forwarding: <b>Network</b>, <b>Data Link</b>, and <b>Physical</b>.
+    </div>
+  </aside>
+
+  <main class="viewer">
+    <canvas id="canvas"></canvas><div id="messageFlowBox" class="messageFlowBox"></div>
+<div class="topBar">
+      <div class="glassCard">
+        <div class="title" id="stageTitle">Ready</div>
+        <div class="detail" id="stageDetail">Build the scenario and press Play.</div>
+      </div>
+      <div class="glassCard" style="text-align:right">
+        <div class="title" id="pduTitle">PDU: Application Data</div>
+        <div class="detail" id="packetState">No packet selected</div>
+      </div>
+    </div>
+<div class="bottomLeftHelp">Drag to rotate · Wheel to zoom · Click a router body at any time: live routing recalculates the path while packets continue toward the destination.</div>
+
+    <div class="legend">
+      <span><i style="background:var(--app)"></i>Application</span>
+      <span><i style="background:var(--transport)"></i>Transport</span>
+      <span><i style="background:var(--network)"></i>Network</span>
+      <span><i style="background:var(--link)"></i>Data Link</span>
+      <span><i style="background:var(--physical)"></i>Physical</span>
+      <span><i style="background:#89efff"></i>Active route</span>
+      <span><i style="background:#426681"></i>Alternative link</span>
+      <span><i style="background:var(--bad)"></i>Disabled router</span>
+    </div>
+  </main>
+
+  <section class="timeline">
+    <div class="transport">
+      <button id="prev">◀</button>
+      <button class="primary" id="play">▶ Play</button>
+      <button id="next">▶|</button>
+      <input class="scrub" id="scrub" type="range" min="0" max="1000" value="0">
+      <span class="pill" id="stepCounter">Step 1 / 1</span>
+    </div>
+    <div class="timeRow"><span id="timeLabel">Progress: 0%</span><span id="durationLabel">Estimated real time: —</span></div>
+    <div class="timelineStages" id="timelineStages"></div>
+  </section>
+
+  <aside class="panel right">
+    <h2 style="margin-top:0">Layer explorer</h2>
+    <div class="layerBtns" id="layerButtons"></div>
+
+    <div class="card" style="margin-top:12px">
+      <h3 id="exTitle">Select an element</h3>
+      <p id="exBody" class="sub">Click a layer, packet, endpoint, or router layer in the scene to inspect how the protocol stack behaves.</p>
+      <div id="exExtra" class="mini"></div>
+    </div>
+
+    <h2>Live metrics</h2>
+    <div class="metricGrid">
+      <div class="metric"><div class="n" id="msgBytes">0 B</div><div class="k">Message size</div></div>
+      <div class="metric"><div class="n" id="segmentCount">0</div><div class="k">Transport units</div></div>
+      <div class="metric"><div class="n" id="fragmentCount">0</div><div class="k">IP fragments</div></div>
+      <div class="metric"><div class="n" id="frameCount">0</div><div class="k">Frames / hop</div></div>
+    </div>
+<h2>Packets / fragments</h2>
+    <div class="packetList" id="packetList"></div>
+
+    <h2>Message splitting</h2>
+    <div class="card">
+      <div id="splitInfo" class="flowList"></div>
+    </div>
+<h2>Waiting packets</h2>
+    <div class="card">
+      <div id="senderQueue"></div>
+    </div>
+
+    <h2>Packet size evolution</h2>
+    <div class="card">
+      <div id="sizeEvolution" class="sizeSteps"></div>
+    </div>
+
+    <h2>Medium effects</h2>
+    <div class="card">
+      <div id="mediumInfo" class="sub"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const canvas = $("canvas");
+  const ctx = canvas.getContext("2d");
+
+  const C = {
+    bg0:"#04101b", bg1:"#091927", grid:"#163248", cable:"#2c5974", glow:"#74deff",
+    text:"#eef8ff", muted:"#9bb4c7", muted2:"#6f899e",
+    app:"#b58cff", transport:"#67d7ff", network:"#ffd166", link:"#7ee7a8", physical:"#ff8eb0",
+    host:"#1a4661", host2:"#214f47", router:"#1b556d", packet:"#ecfdff",
+    good:"#7fe8b1", warn:"#ffd67c", bad:"#ff8e8e"
+  };
+
+
+  const physicalComponents={
+    0:{name:"Application software",hardware:"CPU + operating system process",examples:"Browser, chat app, email client"},
+    1:{name:"Operating system networking stack",hardware:"CPU + kernel TCP/UDP + socket API",examples:"TCP control blocks, UDP sockets"},
+    2:{name:"IP forwarding system",hardware:"CPU/NPU + routing table + router ASIC",examples:"Router forwarding engine"},
+    3:{name:"Network interface",hardware:"NIC, Wi-Fi chipset, MAC controller",examples:"Ethernet adapter, Wi-Fi card"},
+    4:{name:"Signal transceiver",hardware:"PHY chip, antenna, copper/fiber optics",examples:"Radio antenna, optical module"}
+  };
+
+  const layerMeta = [
+    {name:"Application", pdu:"Data / Message", color:C.app, body:"The application creates user data. It represents what the communicating programs want to exchange, such as a chat message, a web request, or an email payload."},
+    {name:"Transport", pdu:"TCP segment / UDP datagram", color:C.transport, body:"The transport layer provides end-to-end process delivery. TCP adds sequencing and reliability; UDP adds a smaller header without TCP-style reliability."},
+    {name:"Network", pdu:"IP packet / datagram", color:C.network, body:"The network layer adds logical addressing and allows routers to forward the packet across multiple networks. IP fragmentation may occur when the packet is larger than the MTU."},
+    {name:"Data Link", pdu:"Frame", color:C.link, body:"The data-link layer delivers a frame across a single local link. Each hop creates a new frame with local-link addressing."},
+    {name:"Physical", pdu:"Bits / signals", color:C.physical, body:"The physical layer turns bits into electrical, optical, or radio signals. It is the level that actually transmits information over the medium."}
+  ];
+
+  const scenario = {
+    app:"Chat", transport:"TCP", sender:"Laptop", receiver:"Smartphone",
+    medium:"Wi-Fi", condition:"Clean", routers:6, mtu:700, target:900,
+    forceFragment:true, showBits:true, showAll:false, message:"",
+    bytes:0, segments:[], fragments:[], framesPerHop:0,
+    steps:[], duration:0
+  };
+
+  const sim = {
+    playing:false, t:0, step:0, selectedPacket:0,
+    routeAnchor:0,
+    rerouteCount:0,
+    waitingForRoute:false,
+    resumeWhenRouteAvailable:false
+  };
+
+  const camera = {
+    yaw:-0.38, pitch:0.34, zoom:1.0
+  };
+
+  let drag = null;
+  let clickable = [];
+  let lastFrame = performance.now();
+  let lastQueueSignature = "";
+
+  const scene = {
+    nodes:[],
+    edges:[],
+    route:[],
+    routeOrigin:0,
+    disabledRouters:new Set(),
+    senderLayers:[],
+    receiverLayers:[],
+    routerLayers:{},
+    particles:[]
+  };
+
+  function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+  function lerp(a,b,t){ return a+(b-a)*t; }
+  function mix(a,b,t){ return {x:lerp(a.x,b.x,t), y:lerp(a.y,b.y,t), z:lerp(a.z,b.z,t)}; }
+  function utf8Bytes(s){ return new TextEncoder().encode(s).length; }
+  function fmtB(n){ return n < 1024 ? `${n} B` : `${(n/1024).toFixed(2)} KiB`; }
+  function toRad(v){ return v*Math.PI/180; }
+  function toDeg(v){ return v*180/Math.PI; }
+
+  function appInfo(){
+    return {
+      Chat:{proto:"Messaging app", port:"443 / app-defined", note:"Interactive chat-style payload."},
+      Web:{proto:"HTTPS", port:"443", note:"HTTP data typically carried through TLS over TCP."},
+      Email:{proto:"SMTP", port:"587 / 465", note:"Mail submission or transfer payload."},
+      File:{proto:"File transfer", port:"443 / app-defined", note:"Arbitrary file data bytes."},
+      Voice:{proto:"Real-time media", port:"dynamic", note:"Real-time streams often prefer lower latency."}
+    }[scenario.app];
+  }
+
+  function mediumProfile(){
+    const base = {
+      "Wi-Fi":{rate:80, prop:1.3, err:0.012},
+      "Ethernet":{rate:1000, prop:0.2, err:0.001},
+      "Fiber":{rate:1000, prop:2.8, err:0.0001},
+      "Cellular":{rate:120, prop:8.0, err:0.018}
+    }[scenario.medium];
+    const conditionMap = {
+      Clean:{queue:0.4, scale:1.0},
+      Busy:{queue:8.0, scale:1.6},
+      Noisy:{queue:2.0, scale:1.35},
+      Lossy:{queue:3.0, scale:1.2}
+    }[scenario.condition];
+    return {...base, ...conditionMap};
+  }
+
+  function rebuild(){
+    scenario.message = $("message").value;
+    scenario.app = $("appType").value;
+    scenario.transport = $("transport").value;
+    scenario.sender = $("senderType").value;
+    scenario.receiver = $("receiverType").value;
+    scenario.medium = $("medium").value;
+    scenario.condition = $("condition").value;
+    scenario.routers = +$("routers").value;
+    scenario.mtu = +$("mtu").value;
+    scenario.target = +$("segmentSize").value;
+    scenario.forceFragment = $("forceFragment").checked;
+    scenario.showBits = $("showBits").checked;
+    scenario.showAll = $("showAllPackets").checked;
+    scenario.bytes = Math.max(1, utf8Bytes(scenario.message));
+
+    const transHdr = scenario.transport === "TCP" ? 20 : 8;
+    const ipHdr = 20;
+    scenario.segments = [];
+    let left = scenario.bytes, seq=0, idx=0;
+    while(left > 0){
+      const data = Math.min(scenario.target, left);
+      scenario.segments.push({id:idx++, data, transHdr, size:data+transHdr, seq});
+      seq += data; left -= data;
+    }
+
+    scenario.fragments = [];
+    let fragId=0;
+    scenario.segments.forEach((s,si)=>{
+      const ipPayload = s.size;
+      if(scenario.forceFragment && ipPayload + ipHdr > scenario.mtu){
+        const maxPayload = Math.max(64, Math.floor((scenario.mtu-ipHdr)/8)*8);
+        let remain = ipPayload, offset=0, local=0;
+        while(remain > 0){
+          const payload = Math.min(maxPayload, remain);
+          scenario.fragments.push({
+            id:fragId++, segment:si, frag:local++, data:payload, ipHdr,
+            size:payload+ipHdr, offset, more:remain>payload
+          });
+          remain -= payload; offset += payload;
+        }
+      }else{
+        scenario.fragments.push({
+          id:fragId++, segment:si, frag:0, data:ipPayload, ipHdr,
+          size:ipPayload+ipHdr, offset:0, more:false
+        });
+      }
+    });
+
+    scenario.framesPerHop = scenario.fragments.length;
+    buildSceneGeometry();
+    recomputeRoute();
+    buildSteps();
+
+    sim.playing = false;
+    sim.t = 0;
+    sim.step = 0;
+    sim.routeAnchor = 0;
+    sim.rerouteCount = 0;
+    sim.waitingForRoute = false;
+    sim.resumeWhenRouteAvailable = false;
+    sim.selectedPacket = clamp(sim.selectedPacket, 0, Math.max(0, scenario.fragments.length-1));
+    $("play").textContent = "▶ Play";
+
+    renderUI();
+  }
+
+  function nodeLabel(index){
+    const n=scene.nodes[index];
+    if(!n) return `Node ${index}`;
+    if(n.type==="sender") return "Sender";
+    if(n.type==="receiver") return "Destination";
+    return `R${n.index}`;
+  }
+
+  function nodeEnabled(index){
+    const n=scene.nodes[index];
+    return !!n && (n.type!=="router" || !scene.disabledRouters.has(index));
+  }
+
+  function edgeKey(a,b){ return a<b ? `${a}-${b}` : `${b}-${a}`; }
+
+  function findRouteFrom(startNode=0){
+    const n=scene.nodes.length;
+    if(n<2 || startNode<0 || startNode>=n || !nodeEnabled(startNode)) return [];
+    const goal=n-1;
+    if(startNode===goal) return [goal];
+
+    const dist=Array(n).fill(Infinity);
+    const prev=Array(n).fill(-1);
+    const used=Array(n).fill(false);
+    dist[startNode]=0;
+
+    for(let k=0;k<n;k++){
+      let u=-1, best=Infinity;
+      for(let i=0;i<n;i++){
+        if(!used[i] && nodeEnabled(i) && dist[i]<best){ best=dist[i]; u=i; }
+      }
+      if(u<0) break;
+      if(u===goal) break;
+      used[u]=true;
+      scene.edges.forEach(e=>{
+        if(e.a!==u && e.b!==u) return;
+        const v=e.a===u ? e.b : e.a;
+        if(!nodeEnabled(v) || used[v]) return;
+        const alt=dist[u]+e.weight;
+        if(alt<dist[v]){ dist[v]=alt; prev[v]=u; }
+      });
+    }
+
+    if(!Number.isFinite(dist[goal])) return [];
+    const path=[];
+    for(let at=goal;at!==-1;at=prev[at]) path.push(at);
+    path.reverse();
+    return path[0]===startNode ? path : [];
+  }
+
+  function recomputeRoute(startNode=0){
+    scene.routeOrigin=startNode;
+    scene.route=findRouteFrom(startNode);
+    return scene.route;
+  }
+
+  function buildSteps(options={}){
+    const startNode=Number.isInteger(options.startNode) ? options.startNode : 0;
+    const liveReroute=!!options.liveReroute;
+    const includeSender=options.includeSender!==undefined ? !!options.includeSender : !liveReroute;
+    const oldRouteText=options.oldRouteText || "";
+    const failedRouter=options.failedRouter || null;
+    const steps=[];
+    const push=(kind,title,detail,dur,opts={})=>steps.push({kind,title,detail,dur,...opts});
+
+    if(includeSender){
+      push("sender-layer","1. Application prepares the message",`${scenario.app} creates ${fmtB(scenario.bytes)} of application data.`,0.75,{host:"sender",layer:0});
+      push("sender-layer","2. Transport adds its header",`${scenario.transport} adds a ${scenario.transport==="TCP"?20:8}-byte header and creates ${scenario.segments.length} transport unit(s).`,0.70,{host:"sender",layer:1});
+      push("sender-layer","3. Network adds IP information",`The Network layer creates IP packets. ${scenario.fragments.length>scenario.segments.length?"Some IP packets are fragmented because they exceed the MTU.":"No IP fragmentation is needed."}`,0.70,{host:"sender",layer:2});
+      push("sender-layer","4. Data Link builds the first frame",`The packet is encapsulated into a frame for the first local link.`,0.70,{host:"sender",layer:3});
+      push("sender-layer","5. Physical transmits the bits",`The frame becomes ${scenario.medium} signals at the Physical layer.`,0.70,{host:"sender",layer:4});
+    }
+
+    if(liveReroute){
+      const newRoute=scene.route.length>=2 ? routeText() : "no route available";
+      const cause=failedRouter ? `${nodeLabel(failedRouter)} changed state. ` : "";
+      const retryNote=startNode===0
+        ? "The sender recalculates the route before forwarding the packets."
+        : `Packets are retained/retransmitted from the last safe node, ${nodeLabel(startNode)}.`;
+      push(
+        "reroute-event",
+        "Live routing: route recalculated",
+        `${cause}${retryNote}${oldRouteText ? ` Previous route: ${oldRouteText}.` : ""} New route: ${newRoute}.`,
+        0.85,
+        {anchor:startNode,layer:2}
+      );
+    }
+
+    if(startNode===scene.nodes.length-1){
+      // The network path is already complete; only receiver decapsulation remains.
+    }else if(scene.route.length<2){
+      push(
+        "route-failure",
+        "No route available",
+        `No active path currently exists from ${nodeLabel(startNode)} to the destination. The packet is held at the last safe node. Re-enable a router and live routing will continue automatically.`,
+        1.0,
+        {anchor:startNode,layer:2}
+      );
+    }else{
+      for(let hop=0; hop<scene.route.length-1; hop++){
+        const fromNode=scene.route[hop];
+        const toNode=scene.route[hop+1];
+        const from=scene.nodes[fromNode];
+        const to=scene.nodes[toNode];
+        push("link-transit",`Link ${hop+1}: ${nodeLabel(fromNode)} → ${nodeLabel(toNode)}`,`Packets follow the currently active route across this link.`,1.20,{hop,fromNode,toNode,fromType:from.type,toType:to.type});
+        if(to.type==="router"){
+          push("router-physical",`${nodeLabel(toNode)}: Physical`,`The router receives the incoming bit stream on a physical interface.`,0.75,{router:toNode,layer:4});
+          push("router-datalink",`${nodeLabel(toNode)}: Data Link`,`The router removes the hop-specific frame and validates the link-level delivery.`,0.85,{router:toNode,layer:3});
+          push("router-network",`${nodeLabel(toNode)}: Network`,`The router examines the destination IP information and selects the next currently available hop.`,0.95,{router:toNode,layer:2});
+          push("router-reframe",`${nodeLabel(toNode)}: new frame`,`The router creates a new Data Link frame for the next active link.`,0.95,{router:toNode,layer:3});
+        }
+      }
+    }
+
+    if(scene.route.length>=2 || startNode===scene.nodes.length-1){
+      push("receiver-layer","Receiver: Physical",`The receiver reconstructs the frame from the incoming signals.`,0.9,{host:"receiver",layer:4});
+      push("receiver-layer","Receiver: Data Link",`The receiver removes the final frame.`,0.85,{host:"receiver",layer:3});
+      push("receiver-layer","Receiver: Network",`${scenario.fragments.length>scenario.segments.length?"The receiver reassembles IP fragments and then removes the Network header.":"The receiver removes the Network header."}`,0.70,{host:"receiver",layer:2});
+      push("receiver-layer","Receiver: Transport",`${scenario.transport==="TCP"?"TCP reconstructs the original byte stream and delivers it to the correct application process.":"UDP delivers the datagram to the application process."}`,0.70,{host:"receiver",layer:1});
+      push("receiver-layer","Receiver: Application",`The destination application receives: “${scenario.message.slice(0,90)}${scenario.message.length>90?"…":""}”`,0.75,{host:"receiver",layer:0});
+    }
+
+    let cum=0;
+    steps.forEach(s=>{ s.start=cum; cum+=s.dur; s.end=cum; });
+    scenario.steps=steps;
+    scenario.duration=cum;
+  }
+
+  function buildSceneGeometry(){
+    const oldDisabled=new Set(scene.disabledRouters || []);
+    const nodes=[];
+    const routerCount=scenario.routers;
+    const span=Math.max(920, Math.min(1500, 820 + routerCount*65));
+    const start=-span/2;
+    const end=span/2;
+    nodes.push({index:0,type:"sender",x:start,z:0});
+
+    const zPattern=[-175,115,205,-75,165,-215,55,-145,225,-25];
+    for(let i=1;i<=routerCount;i++){
+      const t=i/(routerCount+1);
+      const x=lerp(start,end,t);
+      const z=zPattern[(i-1)%zPattern.length] * (routerCount<=3 ? 0.75 : 1);
+      nodes.push({index:i,type:"router",x,z});
+    }
+    const receiverIndex=routerCount+1;
+    nodes.push({index:receiverIndex,type:"receiver",x:end,z:0});
+    scene.nodes=nodes;
+    scene.disabledRouters=new Set([...oldDisabled].filter(i=>i>=1 && i<=routerCount));
+
+    const edges=[];
+    const addEdge=(a,b,hopPenalty=0)=>{
+      if(a===b || edges.some(e=>edgeKey(e.a,e.b)===edgeKey(a,b))) return;
+      const A=nodes[a], B=nodes[b];
+      const dx=A.x-B.x, dz=A.z-B.z;
+      const distance=Math.sqrt(dx*dx+dz*dz);
+      edges.push({a,b,weight:distance + 70 + hopPenalty});
+    };
+
+    if(routerCount===0){
+      addEdge(0,receiverIndex);
+    }else{
+      for(let i=1;i<=Math.min(3,routerCount);i++) addEdge(0,i,(i-1)*6);
+      for(let i=1;i<=routerCount;i++){
+        for(let jump=1;jump<=3;jump++){
+          const j=i+jump;
+          if(j<=routerCount) addEdge(i,j,(jump-1)*24);
+        }
+      }
+      for(let i=Math.max(1,routerCount-2);i<=routerCount;i++) addEdge(i,receiverIndex,(routerCount-i)*6);
+      // A few cross links make the graph visibly non-linear and provide additional recovery paths.
+      for(let i=1;i+4<=routerCount;i+=2) addEdge(i,i+4,80);
+    }
+    scene.edges=edges;
+
+    const layerYs=[180,128,76,24,-28];
+    scene.senderLayers=layerYs.map((y,i)=>({x:nodes[0].x,y,z:nodes[0].z,layer:i}));
+    scene.receiverLayers=layerYs.map((y,i)=>({x:nodes[receiverIndex].x,y,z:nodes[receiverIndex].z,layer:i}));
+    scene.routerLayers={};
+    nodes.forEach(n=>{
+      if(n.type==="router"){
+        scene.routerLayers[n.index]={
+          network:{x:n.x,y:88,z:n.z,layer:2},
+          datalink:{x:n.x,y:40,z:n.z,layer:3},
+          physical:{x:n.x,y:-8,z:n.z,layer:4}
+        };
+      }
+    });
+
+    scene.particles=Array.from({length:95},(_,i)=>({
+      x:(Math.random()*2-1)*900,
+      y:Math.random()*420-40,
+      z:(Math.random()*2-1)*350,
+      r:Math.random()*1.7+.5,
+      a:Math.random()*0.45+.1,
+      drift:(Math.random()*2-1)*0.1
+    }));
+  }
+
+  function resizeCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(rect.width*dpr);
+    canvas.height = Math.round(rect.height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  function rotPoint(v){
+    let {x,y,z} = v;
+    const cy=Math.cos(camera.yaw), sy=Math.sin(camera.yaw);
+    [x,z] = [x*cy-z*sy, x*sy+z*cy];
+    const cp=Math.cos(camera.pitch), sp=Math.sin(camera.pitch);
+    [y,z] = [y*cp-z*sp, y*sp+z*cp];
+    return {x,y,z};
+  }
+
+  function project(v){
+    const r = rotPoint(v);
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    const perspective = 620;
+    const dz = perspective + r.z + 640;
+    const s = (perspective/dz)*camera.zoom;
+    return {x:W/2 + r.x*s, y:H/2 - r.y*s, s, z:r.z};
+  }
+
+  function pathPoint(points, t){
+    if(points.length === 1) return points[0];
+    const segs = [];
+    let total = 0;
+    for(let i=0;i<points.length-1;i++){
+      const dx=points[i+1].x-points[i].x, dy=points[i+1].y-points[i].y, dz=points[i+1].z-points[i].z;
+      const len=Math.sqrt(dx*dx+dy*dy+dz*dz);
+      segs.push(len);
+      total += len;
+    }
+    let target = clamp(t,0,1)*total;
+    for(let i=0;i<segs.length;i++){
+      if(target <= segs[i] || i===segs.length-1){
+        const local = segs[i] ? target/segs[i] : 0;
+        return mix(points[i], points[i+1], local);
+      }
+      target -= segs[i];
+    }
+    return points[points.length-1];
+  }
+
+  function layerPoint(host, layer){
+    return host === "sender" ? scene.senderLayers[layer] : scene.receiverLayers[layer];
+  }
+
+  function routerPoint(routerIndex, kind){
+    const obj = scene.routerLayers[routerIndex];
+    return obj[kind];
+  }
+
+  function currentStep(){
+    return scenario.steps[sim.step] || scenario.steps[0];
+  }
+
+  function stageProgress(){
+    const s = currentStep();
+    if(!s) return 0;
+    return clamp((sim.t - s.start)/(s.end - s.start),0,1);
+  }
+
+  function activePDUName(step){
+    if(!step) return "Application Data";
+    const m = {
+      "sender-layer":["Application Data","Transport Unit","IP Packet","Frame","Bits / Signals"],
+      "receiver-layer":["Application Data","Transport Unit","IP Packet","Frame","Bits / Signals"],
+      "link-transit":"Bits / Signals",
+      "router-physical":"Bits / Signals",
+      "router-datalink":"Frame",
+      "router-network":"IP Packet",
+      "router-reframe":"Frame",
+      "reroute-event":"IP Packet",
+      "route-failure":"IP Packet"
+    };
+    if(step.kind==="sender-layer") return m["sender-layer"][step.layer];
+    if(step.kind==="receiver-layer") return m["receiver-layer"][step.layer];
+    return m[step.kind] || "Application Data";
+  }
+
+  function selectedFragment(){
+    return scenario.fragments[clamp(sim.selectedPacket,0,Math.max(0,scenario.fragments.length-1))] || null;
+  }
+
+  function packetAnchorPoint(nodeIndex, offsetZ=0){
+    const node=scene.nodes[nodeIndex];
+    if(!node) return {x:0,y:0,z:offsetZ};
+    if(node.type==="sender"){
+      const p=layerPoint("sender",2);
+      return {x:p.x,y:p.y,z:p.z+48+offsetZ};
+    }
+    if(node.type==="receiver"){
+      const p=layerPoint("receiver",2);
+      return {x:p.x,y:p.y,z:p.z+48+offsetZ};
+    }
+    const p=routerPoint(nodeIndex,"network");
+    return {x:p.x,y:p.y,z:p.z+44+offsetZ};
+  }
+
+  function computePacketWorldPos(packetIdx=0, ghostOffset=0){
+    const step=currentStep();
+    if(!step) return {x:0,y:0,z:0};
+
+    const offsetZ=ghostOffset*16;
+    const packetCount=Math.max(1,scenario.fragments.length);
+    const globalProgress=stageProgress();
+    const packetWindow=1/packetCount;
+    const packetStart=packetIdx*packetWindow;
+    const t=clamp((globalProgress-packetStart)/packetWindow,0,1);
+
+    if(step.kind==="sender-layer"){
+      const p=layerPoint("sender",step.layer);
+      return {x:p.x,y:p.y,z:p.z+48+offsetZ};
+    }
+    if(step.kind==="receiver-layer"){
+      const p=layerPoint("receiver",step.layer);
+      return {x:p.x,y:p.y,z:p.z+48+offsetZ};
+    }
+    if(step.kind==="reroute-event" || step.kind==="route-failure"){
+      return packetAnchorPoint(step.anchor ?? sim.routeAnchor ?? 0, offsetZ);
+    }
+    if(step.kind==="link-transit"){
+      const a=scene.nodes[step.fromNode];
+      const b=scene.nodes[step.toNode];
+      const arcY=-168+Math.sin(t*Math.PI)*24;
+      return {x:lerp(a.x,b.x,t),y:arcY,z:lerp(a.z,b.z,t)+offsetZ};
+    }
+    if(step.kind==="router-physical"){
+      const p=routerPoint(step.router,"physical");
+      return {x:p.x,y:p.y,z:p.z+40+offsetZ};
+    }
+    if(step.kind==="router-datalink"){
+      const phys=routerPoint(step.router,"physical");
+      const dl=routerPoint(step.router,"datalink");
+      return pathPoint([{x:phys.x,y:phys.y,z:phys.z+44+offsetZ},{x:dl.x,y:dl.y,z:dl.z+44+offsetZ}],t);
+    }
+    if(step.kind==="router-network"){
+      const dl=routerPoint(step.router,"datalink");
+      const nw=routerPoint(step.router,"network");
+      return pathPoint([{x:dl.x,y:dl.y,z:dl.z+44+offsetZ},{x:nw.x,y:nw.y,z:nw.z+44+offsetZ}],t);
+    }
+    if(step.kind==="router-reframe"){
+      const nw=routerPoint(step.router,"network");
+      const dl=routerPoint(step.router,"datalink");
+      const ph=routerPoint(step.router,"physical");
+      return pathPoint([{x:nw.x,y:nw.y,z:nw.z+44+offsetZ},{x:dl.x,y:dl.y,z:dl.z+44+offsetZ},{x:ph.x,y:ph.y,z:ph.z+44+offsetZ}],t);
+    }
+    return {x:0,y:0,z:0};
+  }
+
+  function activeHighlights(){
+    const step=currentStep();
+    const result={hostSender:-1,hostReceiver:-1,routers:{}};
+    if(!step) return result;
+    if(step.kind==="sender-layer") result.hostSender=step.layer;
+    if(step.kind==="receiver-layer") result.hostReceiver=step.layer;
+    if(step.kind==="reroute-event" || step.kind==="route-failure"){
+      const anchor=step.anchor ?? sim.routeAnchor ?? 0;
+      const node=scene.nodes[anchor];
+      if(node){
+        if(node.type==="sender") result.hostSender=2;
+        else if(node.type==="receiver") result.hostReceiver=2;
+        else result.routers[anchor]=2;
+      }
+    }
+    if(step.kind==="link-transit"){
+      const a=scene.nodes[step.fromNode], b=scene.nodes[step.toNode];
+      if(a.type==="sender") result.hostSender=4;
+      if(a.type==="receiver") result.hostReceiver=4;
+      if(a.type==="router") result.routers[a.index]=4;
+      if(b.type==="sender") result.hostSender=4;
+      if(b.type==="receiver") result.hostReceiver=4;
+      if(b.type==="router") result.routers[b.index]=4;
+    }
+    if(step.kind.startsWith("router-")) result.routers[step.router]=step.layer;
+    return result;
+  }
+
+  function clearScene(){
+    ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);
+  }
+
+  function drawBackground(){
+    const W=canvas.clientWidth, H=canvas.clientHeight;
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,"#071421");
+    g.addColorStop(.55,"#0a1828");
+    g.addColorStop(1,"#081220");
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    const glow1 = ctx.createRadialGradient(W*.22,H*.18,10,W*.22,H*.18,300);
+    glow1.addColorStop(0,"rgba(114,170,255,.12)");
+    glow1.addColorStop(1,"rgba(114,170,255,0)");
+    ctx.fillStyle = glow1;
+    ctx.fillRect(0,0,W,H);
+
+    const glow2 = ctx.createRadialGradient(W*.78,H*.20,10,W*.78,H*.20,280);
+    glow2.addColorStop(0,"rgba(181,140,255,.12)");
+    glow2.addColorStop(1,"rgba(181,140,255,0)");
+    ctx.fillStyle = glow2;
+    ctx.fillRect(0,0,W,H);
+
+    scene.particles.forEach((p,i)=>{
+      const w = {x:p.x, y:p.y + Math.sin(performance.now()*0.0004+i)*6, z:p.z};
+      const pr = project(w);
+      const alpha = p.a * clamp(pr.s*1.5,0,1);
+      if(alpha <= 0) return;
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(205,232,255,${alpha})`;
+      ctx.arc(pr.x,pr.y,Math.max(.6,p.r*pr.s*1.6),0,Math.PI*2);
+      ctx.fill();
+    });
+  }
+
+  function drawGround(){
+    const y=-238;
+
+    // Base floor
+    fillBox({x:0,y:y-6,z:0},{x:2200,y:8,z:700},"rgba(11,33,48,.90)","rgba(43,83,109,.35)",1);
+
+    // Stylized geographic land masses on the floor. These are decorative and conceptual,
+    // not a real geographic route or map service.
+    const land = [
+      [{x:-780,z:-120},{x:-520,z:-230},{x:-270,z:-185},{x:-180,z:-40},{x:-380,z:80},{x:-650,z:35}],
+      [{x:-240,z:95},{x:-80,z:20},{x:80,z:70},{x:150,z:215},{x:10,z:300},{x:-130,z:220}],
+      [{x:80,z:-185},{x:390,z:-255},{x:690,z:-170},{x:820,z:-10},{x:550,z:70},{x:260,z:35}],
+      [{x:585,z:120},{x:760,z:95},{x:825,z:225},{x:675,z:270}]
+    ];
+
+    land.forEach(poly=>{
+      const pts=poly.map(p=>project({x:p.x,y:y,z:p.z}));
+      ctx.beginPath();
+      pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.closePath();
+      ctx.fillStyle="rgba(37,87,82,.55)";
+      ctx.fill();
+      ctx.strokeStyle="rgba(95,162,153,.38)";
+      ctx.lineWidth=1;
+      ctx.stroke();
+    });
+
+    // Latitude/longitude-like grid
+    for(let x=-1000;x<=1000;x+=140){
+      drawLine3({x,y:y+2,z:-330},{x,y:y+2,z:330},"rgba(73,119,145,.23)",1);
+    }
+    for(let z=-300;z<=300;z+=100){
+      drawLine3({x:-1080,y:y+2,z},{x:1080,y:y+2,z},"rgba(73,119,145,.23)",1);
+    }
+  }
+
+  function drawLine3(a,b,color,lw=1,dash=[]){
+    const A=project(a), B=project(b);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = color;
+    ctx.setLineDash(dash);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function fillBox(center,size,fill,stroke="rgba(255,255,255,.16)", lw=1){
+    const {x:cx,y:cy,z:cz}=center, {x:sx,y:sy,z:sz}=size;
+    const v=[
+      {x:cx-sx/2,y:cy-sy/2,z:cz-sz/2},{x:cx+sx/2,y:cy-sy/2,z:cz-sz/2},{x:cx+sx/2,y:cy+sy/2,z:cz-sz/2},{x:cx-sx/2,y:cy+sy/2,z:cz-sz/2},
+      {x:cx-sx/2,y:cy-sy/2,z:cz+sz/2},{x:cx+sx/2,y:cy-sy/2,z:cz+sz/2},{x:cx+sx/2,y:cy+sy/2,z:cz+sz/2},{x:cx-sx/2,y:cy+sy/2,z:cz+sz/2}
+    ];
+    const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[1,2,6,5],[0,3,7,4]];
+    const sorted = faces.map(ids=>({
+      ids, depth: ids.reduce((a,i)=>a+rotPoint(v[i]).z,0)/4
+    })).sort((a,b)=>a.depth-b.depth);
+
+    sorted.forEach((f,idx)=>{
+      const pts = f.ids.map(i=>project(v[i]));
+      ctx.beginPath();
+      pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+    });
+  }
+
+  function glowText(text, world, color, size=11, align="center"){
+    const p = project(world);
+    const px = Math.max(8,size*p.s);
+    ctx.save();
+    ctx.font = `600 ${px}px system-ui`;
+    ctx.textAlign = align;
+    ctx.textBaseline = "middle";
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = color;
+    ctx.fillStyle = color;
+    ctx.fillText(text,p.x,p.y);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#f5fbff";
+    ctx.fillText(text,p.x,p.y);
+    ctx.restore();
+    return p;
+  }
+
+  function drawSphere(world, r, color, glow=18){
+    const p = project(world);
+    const rr = Math.max(2.2,r*p.s);
+    ctx.save();
+    const grad = ctx.createRadialGradient(p.x-rr*.3,p.y-rr*.3,rr*.15,p.x,p.y,rr);
+    grad.addColorStop(0,"rgba(255,255,255,.92)");
+    grad.addColorStop(.3,color);
+    grad.addColorStop(1,"rgba(0,0,0,.0)");
+    ctx.fillStyle = grad;
+    ctx.shadowBlur = glow;
+    ctx.shadowColor = color;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,rr,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+    return p;
+  }
+
+  function drawPillLabel(text, world, bg, outline){
+    const p = project(world);
+    ctx.save();
+    ctx.font = `600 ${Math.max(8,10*p.s)}px system-ui`;
+    const w = ctx.measureText(text).width + 18;
+    const h = Math.max(16,16*p.s);
+    ctx.beginPath();
+    roundRect(ctx, p.x-w/2, p.y-h/2, w, h, 9);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = "#f6fbff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text,p.x,p.y+0.5);
+    ctx.restore();
+  }
+
+  function roundRect(ctx,x,y,w,h,r){
+    const rr=Math.min(r,w/2,h/2);
+    ctx.moveTo(x+rr,y);
+    ctx.arcTo(x+w,y,x+w,y+h,rr);
+    ctx.arcTo(x+w,y+h,x,y+h,rr);
+    ctx.arcTo(x,y+h,x,y,rr);
+    ctx.arcTo(x,y,x+w,y,rr);
+  }
+
+  function drawStack(baseX, isSender, activeLayer=-1){
+    const names = ["Application","Transport","Network","Data Link","Physical"];
+    const colors = [C.app,C.transport,C.network,C.link,C.physical];
+    const layers = isSender ? scene.senderLayers : scene.receiverLayers;
+    const centers = [];
+    for(let i=0;i<layers.length;i++){
+      const L = layers[i];
+      const active = activeLayer===i;
+      const fill = hexAlpha(colors[i], active ? 0.42 : 0.22);
+      const stroke = active ? "rgba(255,255,255,.92)" : "rgba(114,146,169,.48)";
+      fillBox({x:L.x,y:L.y,z:L.z},{x:186,y:34,z:82},fill,stroke,active?1.25:.8);
+      drawPillLabel(names[i], {x:L.x,y:L.y,z:L.z+46}, hexAlpha(colors[i], active?.40:.22), hexAlpha(colors[i],.55));
+      if(active){
+        // Glow frame
+        drawLine3({x:L.x-98,y:L.y+20,z:L.z+50},{x:L.x+98,y:L.y+20,z:L.z+50},hexAlpha(colors[i],.55),2);
+      }
+      const pp = project({x:L.x,y:L.y,z:L.z});
+      clickable.push({type:"hostLayer", host:isSender?"sender":"receiver", layer:i, x:pp.x, y:pp.y, r:28});
+      centers.push({x:L.x,y:L.y,z:L.z+44});
+    }
+    glowText(isSender?"SENDER STACK":"RECEIVER STACK",{x:baseX,y:214,z:20},"#cfeaff",10);
+    drawLine3({x:baseX,y:-58,z:0},{x:baseX,y:-132,z:0},"rgba(125,170,198,.45)",1.3,[4,4]);
+    glowText("host interface",{x:baseX,y:-96,z:20},"#93acc0",7.5);
+    return centers;
+  }
+
+  function drawRouterLayers(baseX, idx, activeLayer=-1, enabled=true){
+    const defs=[
+      {name:"Network",key:"network",layer:2,color:C.network},
+      {name:"Data Link",key:"datalink",layer:3,color:C.link},
+      {name:"Physical",key:"physical",layer:4,color:C.physical}
+    ];
+    const base=scene.routerLayers[idx].physical;
+    glowText(`ROUTER ${idx} STACK`,{x:baseX,y:125,z:base.z},enabled?"#9db6c8":"#7b858d",8);
+    defs.forEach(d=>{
+      const L=scene.routerLayers[idx][d.key];
+      const active=enabled && activeLayer===d.layer;
+      const fill=enabled ? hexAlpha(d.color,active?0.42:0.22) : "rgba(80,86,92,.18)";
+      const stroke=active ? "rgba(255,255,255,.92)" : (enabled?"rgba(114,146,169,.42)":"rgba(160,92,92,.42)");
+      fillBox({x:L.x,y:L.y,z:L.z},{x:118,y:30,z:64},fill,stroke,active?1.1:.75);
+      drawPillLabel(d.name,{x:L.x,y:L.y,z:L.z+38},enabled?hexAlpha(d.color,active?.40:.22):"rgba(65,70,76,.65)",enabled?hexAlpha(d.color,.55):"rgba(190,90,90,.45)");
+      const pp=project({x:L.x,y:L.y,z:L.z});
+      clickable.push({type:"routerLayer",router:idx,layer:d.layer,x:pp.x,y:pp.y,r:24});
+    });
+    drawLine3({x:baseX,y:-28,z:base.z},{x:baseX,y:-128,z:base.z},enabled?"rgba(125,170,198,.42)":"rgba(130,80,80,.30)",1.2,[4,4]);
+  }
+
+  function drawDeviceModel(x,y,type,label,accent="#89d7ff"){
+    const parts = [];
+    if(type==="Laptop"){
+      fillBox({x,y:y+14,z:0},{x:96,y:58,z:10},"rgba(27,72,95,.72)","rgba(134,186,216,.58)",1);
+      fillBox({x,y:y-28,z:18},{x:116,y:12,z:88},"rgba(22,57,76,.78)","rgba(120,164,194,.48)",1);
+      drawLine3({x:x-56,y:y-23,z:-26},{x:x+56,y:y-23,z:-26},"rgba(179,224,248,.6)",2);
+      glowText(label,{x,y:y-70,z:20},"#e6f7ff",10);
+      parts.push({x,y:y+14,z:0});
+    }else if(type==="Smartphone"){
+      fillBox({x,y,z:0},{x:54,y:98,z:16},"rgba(24,64,84,.78)","rgba(140,190,216,.60)",1);
+      fillBox({x,y:y+2,z:9},{x:40,y:74,z:4},"rgba(11,34,50,.86)","rgba(88,143,173,.42)",1);
+      drawSphere({x,y:y-38,z:12},2.3,"#b4dff4",8);
+      glowText(label,{x,y:y-70,z:20},"#e6f7ff",10);
+      parts.push({x,y,z:0});
+    }else if(type==="Desktop"){
+      fillBox({x:x-16,y:y+16,z:0},{x:82,y:56,z:14},"rgba(24,67,88,.76)","rgba(134,185,213,.58)",1);
+      drawLine3({x:x-16,y:y-16,z:0},{x:x-16,y:y-38,z:0},"rgba(122,165,191,.68)",4);
+      fillBox({x:x-16,y:y-42,z:0},{x:44,y:6,z:28},"rgba(25,62,79,.80)","rgba(116,159,186,.48)",1);
+      fillBox({x:x+44,y:y-18,z:8},{x:30,y:74,z:42},"rgba(18,48,63,.84)","rgba(110,150,178,.52)",1);
+      glowText(label,{x,y:y-75,z:20},"#e6f7ff",10);
+      parts.push({x:x-16,y:y+16,z:0});
+    }else if(type==="Server"){
+      fillBox({x,y,z:0},{x:76,y:100,z:60},"rgba(20,56,74,.84)","rgba(128,174,199,.58)",1);
+      for(let k=-3;k<=3;k++) drawLine3({x:x-28,y:y+k*11,z:32},{x:x+28,y:y+k*11,z:32},"rgba(136,181,207,.50)",1);
+      for(let k=-2;k<=2;k++) drawSphere({x:x+22,y:y+k*16,z:34},2.1,k%2?C.good:C.warn,8);
+      glowText(label,{x,y:y-78,z:20},"#e6f7ff",10);
+      parts.push({x,y,z:0});
+    }else if(type==="IoT Sensor"){
+      fillBox({x,y:y-8,z:0},{x:58,y:50,z:48},"rgba(22,62,76,.82)","rgba(132,180,194,.54)",1);
+      drawSphere({x,y:y+6,z:28},14,"rgba(60,160,176,.92)",14);
+      drawLine3({x:x+20,y:y+14,z:0},{x:x+38,y:y+56,z:0},"rgba(153,206,226,.7)",3);
+      drawSphere({x:x+38,y:y+56,z:0},4,C.physical,12);
+      glowText(label,{x,y:y-72,z:20},"#e6f7ff",10);
+      parts.push({x,y:y-8,z:0});
+    }else{
+      fillBox({x,y,z:0},{x:136,y:78,z:92},"rgba(25,70,93,.72)","rgba(130,181,210,.56)",1);
+      glowText(label,{x,y:y-75,z:20},"#e6f7ff",10);
+      parts.push({x,y,z:0});
+    }
+    return project({x, y:y-5, z:0});
+  }
+
+  function drawRouterModel(x,y,label,enabled=true,onRoute=false,z=0){
+    const fill=enabled ? (onRoute?"rgba(25,96,116,.92)":"rgba(25,79,100,.85)") : "rgba(62,66,70,.82)";
+    const stroke=enabled ? (onRoute?"rgba(120,235,255,.95)":"rgba(132,196,224,.64)") : "rgba(210,92,92,.72)";
+    fillBox({x,y,z},{x:92,y:30,z:64},fill,stroke,onRoute?1.7:1);
+    drawLine3({x:x-30,y:y+15,z:z-20},{x:x-48,y:y+66,z:z-20},enabled?"rgba(148,205,228,.8)":"rgba(120,120,120,.45)",3);
+    drawLine3({x:x+30,y:y+15,z:z-20},{x:x+48,y:y+66,z:z-20},enabled?"rgba(148,205,228,.8)":"rgba(120,120,120,.45)",3);
+    if(enabled){
+      drawSphere({x:x-18,y:y+4,z:z+34},2.4,C.good,8);
+      drawSphere({x:x-4,y:y+4,z:z+34},2.4,onRoute?C.good:C.warn,8);
+      drawSphere({x:x+10,y:y+4,z:z+34},2.4,onRoute?C.good:C.warn,8);
+    }else{
+      drawLine3({x:x-28,y:y-13,z:z+35},{x:x+28,y:y+13,z:z+35},"rgba(255,105,105,.9)",3);
+      drawLine3({x:x-28,y:y+13,z:z+35},{x:x+28,y:y-13,z:z+35},"rgba(255,105,105,.9)",3);
+    }
+    glowText(enabled?label:`${label} OFF`,{x,y:y-38,z:z+38},enabled?(onRoute?"#dffcff":"#eaf7ff"):"#ff9a9a",10);
+    return project({x,y,z});
+  }
+
+  function nodeHardwareY(){ return -176; }
+
+  function drawGraphLinks(){
+    const routeEdges=new Set();
+    for(let i=0;i<scene.route.length-1;i++) routeEdges.add(edgeKey(scene.route[i],scene.route[i+1]));
+    scene.edges.forEach(e=>{
+      const a=scene.nodes[e.a], b=scene.nodes[e.b];
+      const active=routeEdges.has(edgeKey(e.a,e.b));
+      const blocked=!nodeEnabled(e.a) || !nodeEnabled(e.b);
+      const A={x:a.x,y:nodeHardwareY(),z:a.z};
+      const B={x:b.x,y:nodeHardwareY(),z:b.z};
+      if(blocked){
+        drawLine3(A,B,"rgba(118,72,78,.34)",1.5,[6,6]);
+      }else if(active){
+        drawLine3(A,B,"rgba(94,216,255,.32)",9);
+        drawLine3(A,B,"rgba(137,239,255,.95)",3.1);
+      }else{
+        drawLine3(A,B,"rgba(62,102,130,.62)",2.2);
+      }
+    });
+  }
+
+  function routeText(){
+    if(scene.route.length<2){
+      if(scene.route.length===1 && scene.route[0]===scene.nodes.length-1) return "Destination reached";
+      return `No route from ${nodeLabel(scene.routeOrigin ?? 0)} to destination`;
+    }
+    return scene.route.map(nodeLabel).join(" → ");
+  }
+
+  function drawTopology(){
+    clickable=[];
+    drawGround();
+    drawGraphLinks();
+
+    const highlights=activeHighlights();
+    drawStack(scene.nodes[0].x,true,highlights.hostSender);
+    drawStack(scene.nodes[scene.nodes.length-1].x,false,highlights.hostReceiver);
+    const routeNodes=new Set(scene.route);
+
+    scene.nodes.forEach(node=>{
+      if(node.type==="sender"){
+        const pos=drawDeviceModel(node.x,-170,scenario.sender,scenario.sender);
+        clickable.push({type:"endpoint",endpoint:"sender",x:pos.x,y:pos.y,r:42});
+      }else if(node.type==="receiver"){
+        const pos=drawDeviceModel(node.x,-170,scenario.receiver,scenario.receiver);
+        clickable.push({type:"endpoint",endpoint:"receiver",x:pos.x,y:pos.y,r:42});
+      }else{
+        const enabled=nodeEnabled(node.index);
+        const onRoute=routeNodes.has(node.index);
+        const pos=drawRouterModel(node.x,-170,`R${node.index}`,enabled,onRoute,node.z);
+        clickable.push({type:"router",router:node.index,x:pos.x,y:pos.y,r:38});
+        drawRouterLayers(node.x,node.index,highlights.routers[node.index] ?? -1,enabled);
+      }
+    });
+
+    const activeRouters=scene.nodes.filter(n=>n.type==="router" && nodeEnabled(n.index)).length;
+    const hops=scene.route.length>=2 ? scene.route.length-1 : 0;
+    glowText(`${activeRouters}/${scenario.routers} routers active · ${hops} hop${hops===1?"":"s"}`,{x:0,y:-228,z:255},scene.route.length>=2?"#a8bfd0":"#ff9a9a",8.5);
+
+    const step=currentStep();
+    if(step && step.kind.startsWith("router-") && scene.routerLayers[step.router]){
+      const p=scene.routerLayers[step.router];
+      if(step.kind==="router-datalink"){
+        drawFlowRibbon([{x:p.physical.x,y:p.physical.y,z:p.physical.z+44},{x:p.datalink.x,y:p.datalink.y,z:p.datalink.z+44}],hexAlpha(C.link,.65));
+      }else if(step.kind==="router-network"){
+        drawFlowRibbon([{x:p.datalink.x,y:p.datalink.y,z:p.datalink.z+44},{x:p.network.x,y:p.network.y,z:p.network.z+44}],hexAlpha(C.network,.65));
+      }else if(step.kind==="router-reframe"){
+        drawFlowRibbon([{x:p.network.x,y:p.network.y,z:p.network.z+44},{x:p.datalink.x,y:p.datalink.y,z:p.datalink.z+44},{x:p.physical.x,y:p.physical.y,z:p.physical.z+44}],hexAlpha(C.transport,.55));
+      }
+    }
+  }
+
+  function drawFlowRibbon(points,color){
+    const ps = points.map(project);
+    ctx.save();
+    ctx.beginPath();
+    ps.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = color;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPackets(){
+    const count = scenario.showAll ? Math.min(scenario.fragments.length, 8) : 1;
+    const selected = sim.selectedPacket;
+    for(let i=0;i<count;i++){
+      const idx = scenario.showAll ? i : selected;
+      const pos = computePacketWorldPos(idx, scenario.showAll ? (i-(count-1)/2) : 0);
+      const pp = drawSphere(pos,8,i===selected?C.packet:"rgba(134,232,255,.9)", i===selected?20:10);
+      clickable.push({type:"packet", packet:idx, x:pp.x, y:pp.y, r:12});
+      if(i===selected || !scenario.showAll){
+        drawPillLabel(`IP ${idx+1}`, {x:pos.x,y:pos.y+22,z:pos.z}, "rgba(11,33,48,.78)", "rgba(120,214,244,.46)");
+      }
+    }
+
+    // Bits/signals during transit or Physical steps
+    const step = currentStep();
+    if(!scenario.showBits || !step) return;
+    if(step.kind==="link-transit" || step.kind==="router-physical" || step.kind==="sender-layer" && step.layer===4 || step.kind==="receiver-layer" && step.layer===4){
+      const bits = "1011001010110010";
+      for(let i=0;i<bits.length;i++){
+        let world;
+        if(step.kind==="link-transit"){
+          const a = scene.nodes[step.fromNode], b = scene.nodes[step.toNode];
+          const q = clamp(stageProgress() - i*.035, 0, 1);
+          world = {x:lerp(a.x,b.x,q), y:-208, z:lerp(a.z,b.z,q)+55};
+        }else if(step.kind==="router-physical"){
+          const p = routerPoint(step.router,"physical");
+          world = {x:p.x-38+i*5, y:p.y-32, z:p.z+52};
+        }else if(step.kind==="sender-layer"){
+          const p = layerPoint("sender",4);
+          world = {x:p.x-42+i*5, y:p.y-28, z:52};
+        }else{
+          const p = layerPoint("receiver",4);
+          world = {x:p.x-42+i*5, y:p.y-28, z:52};
+        }
+        glowText(bits[i], world, hexAlpha(C.physical,.85), 7.5);
+      }
+    }
+  }
+
+  function hexAlpha(c,a){
+    if(c.startsWith("rgba")) return c;
+    if(c.startsWith("rgb(")) return c.replace("rgb(","rgba(").replace(")",`,`+a+`)`);
+    if(c.startsWith("#")){
+      const hex = c.replace("#","");
+      const n = hex.length===3 ? hex.split("").map(ch=>ch+ch).join("") : hex;
+      const r=parseInt(n.slice(0,2),16), g=parseInt(n.slice(2,4),16), b=parseInt(n.slice(4,6),16);
+      return `rgba(${r},${g},${b},${a})`;
+    }
+    return c;
+  }
+
+  function drawScene(){
+    clearScene();
+    drawBackground();
+    drawTopology();
+    drawPackets();
+  }
+
+  function updateHeaders(){}
+
+  function buildPacketList(){
+    const max = Math.max(1, ...scenario.fragments.map(f=>f.size));
+    $("packetList").innerHTML = scenario.fragments.map((f,i)=>`
+      <div class="packetItem ${i===sim.selectedPacket?"active":""}" data-packet="${i}">
+        <div class="packetTop"><span>IP ${i+1} · Seg ${f.segment+1}${scenario.fragments.filter(x=>x.segment===f.segment).length>1?` · Frag ${f.frag+1}`:""}</span><span>${fmtB(f.size)}</span></div>
+        <div class="hint">offset ${f.offset} B · MF=${f.more?1:0}</div>
+        <div class="packetBar"><i style="width:${Math.max(6,100*f.size/max)}%"></i></div>
+      </div>`).join("");
+    document.querySelectorAll(".packetItem").forEach(el=>el.onclick=()=>{
+      sim.selectedPacket = +el.dataset.packet;
+      buildPacketList();
+      updateHeaders();
+    updateSizeEvolution();
+    updateMessageFlow();
+      updateSplitInfo();
+      updateSizeEvolution();
+      explainPacket(sim.selectedPacket);
+    });
+  }
+
+  function explainPacket(i){
+    const f = scenario.fragments[i];
+    const s = scenario.segments[f.segment];
+    $("exTitle").textContent = `Packet / fragment ${i+1}`;
+    $("exBody").textContent = `This Network-layer unit belongs to transport unit ${f.segment+1}. Its total IP size is ${fmtB(f.size)}. It contains ${fmtB(f.data)} of IP payload.`;
+    $("exExtra").innerHTML = `Transport unit ${f.segment+1}: ${fmtB(s.size)} including ${s.transHdr} B transport header.<br>
+      Fragment offset: ${f.offset} B · More Fragments flag: ${f.more?1:0}.<br>
+      Every router removes the old Data Link frame and creates a new one for the next hop.`;
+  }
+  function physicalComponentDetails(layer){
+    const c=physicalComponents[layer];
+    if(!c) return "";
+    return `<div class="mini" style="margin-top:8px;padding-top:8px;border-top:1px solid #29445c">
+      <b>Physical implementation</b><br>
+      Runs on: ${c.name}<br>
+      Hardware: ${c.hardware}<br>
+      Examples: ${c.examples}
+    </div>`;
+  }
+
+  function explainLayer(i){
+    document.querySelectorAll(".layerBtn").forEach((el,j)=>el.classList.toggle("active",j===i));
+    $("exTitle").textContent = `${5-i}. ${layerMeta[i].name} layer`;
+    $("exBody").textContent = layerMeta[i].body;
+    const details = [
+      `${appInfo().proto} · service/port ${appInfo().port}. ${appInfo().note}`,
+      `${scenario.transport} with a ${scenario.transport==="TCP"?"20 B":"8 B"} teaching header in this simulator.`,
+      `Configured MTU ${scenario.mtu} B. ${scenario.fragments.length>scenario.segments.length?"This scenario demonstrates IP fragmentation.":"No fragmentation occurs with the current parameters."}`,
+      `A new Data Link frame is built on every hop.`,
+      `${scenario.medium} is the configured physical medium under ${scenario.condition.toLowerCase()} conditions.`
+    ];
+    $("exExtra").innerHTML = `<div class="mini">${details[i]}</div>${physicalComponentDetails(i)}`;
+  }
+
+  function explainEndpoint(which){
+    const label = which==="sender" ? scenario.sender : scenario.receiver;
+    $("exTitle").textContent = `${which==="sender"?"Sender":"Receiver"} · ${label}`;
+    $("exBody").textContent = which==="sender"
+      ? "The sender encapsulates the message down the five-layer stack: Application → Transport → Network → Data Link → Physical."
+      : "The receiver decapsulates the incoming information up the five-layer stack: Physical → Data Link → Network → Transport → Application.";
+    $("exExtra").innerHTML = `<div class="mini">${which==="sender"?"This side adds control information.":"This side removes control information and reconstructs the original message."}</div>`;
+  }
+
+  function explainRouter(routerIdx){
+    const enabled=nodeEnabled(routerIdx);
+    const onRoute=scene.route.includes(routerIdx);
+    $("exTitle").textContent=`Router ${routerIdx} · ${enabled?"active":"disabled"}`;
+    $("exBody").textContent=enabled
+      ? (onRoute ? "This router is currently part of the selected route. Click its router body in the scene to disable it and force the routing algorithm to find another path." : "This router is available as an alternative path. Click its router body in the scene to disable it.")
+      : "This router is unavailable, so the routing algorithm ignores it. Click its router body again to restore it.";
+    $("exExtra").innerHTML=`<div class="mini"><b>Current route:</b> ${routeText()}</div>`;
+  }
+
+  function routeString(route){
+    if(!route || route.length<2) return "No route";
+    return route.map(nodeLabel).join(" → ");
+  }
+
+  function previousEnabledNodeInRoute(nodeIdx, routeSnapshot){
+    const idx=routeSnapshot.indexOf(nodeIdx);
+    for(let i=idx-1;i>=0;i--){
+      if(nodeEnabled(routeSnapshot[i])) return routeSnapshot[i];
+    }
+    return 0;
+  }
+
+  function currentRoutingAnchor(changedRouter, routeSnapshot){
+    const step=currentStep();
+    if(!step) return 0;
+    const goal=scene.nodes.length-1;
+
+    if(step.kind==="receiver-layer") return goal;
+    if(step.kind==="sender-layer" || step.kind==="route-failure" || step.kind==="reroute-event"){
+      if(step.anchor!==undefined && nodeEnabled(step.anchor)) return step.anchor;
+      return 0;
+    }
+
+    if(step.kind==="link-transit"){
+      // A packet crossing a failed link is treated as not acknowledged and is
+      // retransmitted from the last confirmed node.
+      if(step.fromNode===changedRouter){
+        return previousEnabledNodeInRoute(step.fromNode,routeSnapshot);
+      }
+      return nodeEnabled(step.fromNode) ? step.fromNode : previousEnabledNodeInRoute(step.fromNode,routeSnapshot);
+    }
+
+    if(step.kind.startsWith("router-")){
+      if(step.router===changedRouter || !nodeEnabled(step.router)){
+        return previousEnabledNodeInRoute(step.router,routeSnapshot);
+      }
+      return step.router;
+    }
+
+    return 0;
+  }
+
+  function rebuildLiveRoute(anchor, oldRouteText, changedRouter, shouldResume){
+    sim.routeAnchor=anchor;
+    recomputeRoute(anchor);
+    sim.rerouteCount+=1;
+    sim.waitingForRoute=scene.route.length<2 && anchor!==scene.nodes.length-1;
+    sim.resumeWhenRouteAvailable=!!shouldResume;
+
+    buildSteps({
+      startNode:anchor,
+      includeSender:false,
+      liveReroute:true,
+      oldRouteText,
+      failedRouter:changedRouter
+    });
+
+    sim.t=0;
+    sim.step=0;
+    sim.playing=sim.waitingForRoute ? false : !!shouldResume;
+
+    if(sim.waitingForRoute){
+      $("play").textContent="⏳ Waiting for route";
+    }else{
+      $("play").textContent=sim.playing ? "❚❚ Pause" : "▶ Play";
+    }
+
+    buildTimeline();
+    updateStepUI();
+    updateMessageFlow();
+    updateSenderQueue(true);
+    updateRealNetworkTime();
+  }
+
+  function toggleRouter(routerIdx){
+    const routeSnapshot=[...scene.route];
+    const oldRouteText=routeString(routeSnapshot);
+    const stepBefore=currentStep();
+    const wasPlaying=sim.playing;
+    const hadStarted=sim.t>0 || sim.step>0 || sim.waitingForRoute;
+    const inReceiver=stepBefore && stepBefore.kind==="receiver-layer";
+
+    if(scene.disabledRouters.has(routerIdx)) scene.disabledRouters.delete(routerIdx);
+    else scene.disabledRouters.add(routerIdx);
+
+    // Once packets have reached the receiver, route changes affect future traffic
+    // but must not rewind the current receiver-side decapsulation.
+    if(inReceiver){
+      recomputeRoute(0);
+      updateStepUI();
+      updateRealNetworkTime();
+      explainRouter(routerIdx);
+      return;
+    }
+
+    if(hadStarted){
+      let anchor=currentRoutingAnchor(routerIdx,routeSnapshot);
+      if(!nodeEnabled(anchor)) anchor=previousEnabledNodeInRoute(anchor,routeSnapshot);
+
+      // If we were waiting for connectivity, preserve the original last-safe node.
+      if(sim.waitingForRoute && Number.isInteger(sim.routeAnchor) && nodeEnabled(sim.routeAnchor)){
+        anchor=sim.routeAnchor;
+      }
+
+      const shouldResume=wasPlaying || sim.resumeWhenRouteAvailable;
+      rebuildLiveRoute(anchor,oldRouteText,routerIdx,shouldResume);
+    }else{
+      recomputeRoute(0);
+      buildSteps();
+      sim.playing=false;
+      sim.t=0;
+      sim.step=0;
+      sim.routeAnchor=0;
+      sim.waitingForRoute=false;
+      sim.resumeWhenRouteAvailable=false;
+      $("play").textContent="▶ Play";
+      buildTimeline();
+      updateStepUI();
+      updateMessageFlow();
+      updateSenderQueue(true);
+      updateRealNetworkTime();
+    }
+
+    explainRouter(routerIdx);
+  }
+
+  function explainRouterLayer(routerIdx, layer){
+    const names = {2:"Network",3:"Data Link",4:"Physical"};
+    const body = {
+      2:"The router examines the Network-layer packet and selects a next hop.",
+      3:"The router removes the incoming Data Link frame, then later creates a new outgoing frame.",
+      4:"The router receives or transmits the actual bit stream over a physical interface."
+    };
+    $("exTitle").textContent = `Router ${routerIdx} · ${names[layer]} layer`;
+    $("exBody").textContent = body[layer];
+    $("exExtra").innerHTML = `<div class="mini">Routers are not shown processing end-host Application or Transport layers during ordinary forwarding.</div>${physicalComponentDetails(layer)}`;
+  }
+
+  function buildLayerButtons(){
+    $("layerButtons").innerHTML = layerMeta.map((l,i)=>`
+      <div class="layerBtn" data-layer="${i}">
+        <div class="layerLeft"><i class="swatch" style="background:${l.color}"></i>${5-i}. ${l.name}</div>
+        <div class="layerPdu">${l.pdu}</div>
+      </div>
+    `).join("");
+    document.querySelectorAll(".layerBtn").forEach(el=>el.onclick=()=>explainLayer(+el.dataset.layer));
+  }
+
+  function buildTimeline(){
+    $("timelineStages").innerHTML = scenario.steps.map((s,i)=>`<div class="tlseg" data-step="${i}"><span>${i+1}</span></div>`).join("");
+    document.querySelectorAll(".tlseg").forEach(el=>el.onclick=()=>jumpStep(+el.dataset.step));
+  }
+
+  function updateStepUI(){
+    const s=currentStep();
+    if(!s) return;
+    $("stageTitle").textContent=s.title;
+    $("stageDetail").textContent=s.detail;
+    $("pduTitle").textContent=`PDU: ${activePDUName(s)}`;
+    $("packetState").textContent=sim.waitingForRoute
+      ? `Held at ${nodeLabel(sim.routeAnchor)} · waiting for an alternative route`
+      : (scene.route.length>=2 ? `Route: ${routeText()}${sim.rerouteCount?` · reroutes ${sim.rerouteCount}`:""}` : "No active route to destination");
+    $("stepCounter").textContent=`Step ${sim.step+1} / ${scenario.steps.length}`;
+    $("timeLabel").textContent=`Progress: ${scenario.duration ? Math.round(sim.t/scenario.duration*100) : 0}%`;
+    $("scrub").value=scenario.duration ? Math.round(sim.t/scenario.duration*1000) : 0;
+    document.querySelectorAll(".tlseg").forEach((el,i)=>{
+      el.classList.toggle("done",i<sim.step);
+      el.classList.toggle("current",i===sim.step);
+    });
+    updateHeaders();
+  }
+
+  function updateMediumInfo(){
+    const m = mediumProfile();
+    const effects = {
+      Clean:"Low queueing and low modeled error probability. Transmission is shown smoothly.",
+      Busy:"Extra queueing delay is conceptually present. Packets may appear to wait longer at each hop.",
+      Noisy:"The medium is modeled as noisier. Link reception and signal visibility become more relevant.",
+      Lossy:"The medium is more error-prone. In real networks this could cause frame loss and possible higher-layer recovery."
+    };
+    $("mediumInfo").innerHTML = `
+      <div class="statusline"><span>Nominal rate</span><b>${m.rate} Mb/s</b></div>
+      <div class="statusline"><span>Propagation component</span><b>${m.prop} ms/link</b></div>
+      <div class="statusline"><span>Condition</span><b class="${scenario.condition==="Clean"?"ok":scenario.condition==="Lossy"?"loss":"warn"}">${scenario.condition}</b></div>
+      <div class="statusline"><span>MTU</span><b>${scenario.mtu} B</b></div>
+      <p style="margin-top:8px">${effects[scenario.condition]}</p>
+    `;
+  }
+
+
+  function getCurrentSizeState(){
+    const frag = selectedFragment();
+    if(!frag) return null;
+    const seg = scenario.segments[frag.segment];
+    const appSize = seg ? seg.data : scenario.bytes;
+    const transportHeader = seg ? seg.transHdr : (scenario.transport==="TCP"?20:8);
+    const transportSize = appSize + transportHeader;
+    const networkHeader = frag ? frag.ipHdr : 20;
+    const networkSize = frag ? frag.size : transportSize + networkHeader;
+    const linkHeader = 18;
+    const frameSize = networkSize + linkHeader;
+    return {appSize, transportHeader, transportSize, networkHeader, networkSize, linkHeader, frameSize};
+  }
+
+  function updateSplitInfo(){
+    const frag = selectedFragment();
+    const segIndex = frag ? frag.segment : 0;
+    const activeFrag = frag ? frag.id : 0;
+    const segHtml = scenario.segments.map((s,i)=>`
+      <span class="chunk ${i===segIndex?'active':''}">Segment ${i+1}: ${fmtB(s.data)} data + ${s.transHdr} B ${scenario.transport}</span>
+    `).join("");
+    const fragHtml = scenario.fragments.map((f,i)=>`
+      <span class="chunk ${i===activeFrag?'active':''}">IP ${i+1}: ${fmtB(f.size)} · off ${f.offset} · MF=${f.more?1:0}</span>
+    `).join("");
+    $("splitInfo").innerHTML = `
+      <div class="flowItem">
+        <b>1. Original application message</b>
+        <div class="mini">The user message contains <b>${fmtB(scenario.bytes)}</b> before any protocol headers are added.</div>
+      </div>
+      <div class="flowItem">
+        <b>2. Split into transport units</b>
+        <div class="mini">The message is divided according to the configured transport payload target (${fmtB(scenario.target)}).</div>
+        <div class="chunkRow">${segHtml || '<span class="chunk">No segments</span>'}</div>
+      </div>
+      <div class="flowItem">
+        <b>3. Network packets / fragments</b>
+        <div class="mini">${scenario.fragments.length>scenario.segments.length
+          ? 'Some transport units are further split into IP fragments because the MTU is smaller than the IP packet.'
+          : 'Each transport unit fits into a single IP packet, so no fragmentation is required.'}</div>
+        <div class="chunkRow">${fragHtml || '<span class="chunk">No IP packets</span>'}</div>
+      </div>`;
+  }
+
+  function updateSizeEvolution(){
+    const sizes = getCurrentSizeState();
+    if(!sizes){
+      $("sizeEvolution").innerHTML = '<div class="mini">No selected packet.</div>';
+      return;
+    }
+    const max = Math.max(sizes.frameSize, 1);
+    const step = currentStep();
+    let phase = "encap";
+    if(step && (step.kind==="receiver-layer" || step.kind==="router-datalink" || step.kind==="router-network")) phase = "decap";
+    const rows = [
+      {name:"Application", size:sizes.appSize, note:`Original message bytes`, active:false, cls:""},
+      {name:"Transport", size:sizes.transportSize, note:`+ ${sizes.transportHeader} B ${scenario.transport} header`, active:false, cls:"added"},
+      {name:"Network", size:sizes.networkSize, note:`+ ${sizes.networkHeader} B IP header`, active:false, cls:"added"},
+      {name:"Data Link", size:sizes.frameSize, note:`+ ${sizes.linkHeader} B frame overhead`, active:false, cls:"added"},
+      {name:"Physical", size:sizes.frameSize, note:`Same number of bits, now transmitted as signals`, active:false, cls:""}
+    ];
+
+    if(step){
+      if(step.kind==="sender-layer"){
+        rows[Math.min(step.layer,4)].active = true;
+      } else if(step.kind==="link-transit" || step.kind==="router-physical"){
+        rows[4].active = true;
+      } else if(step.kind==="router-datalink"){
+        rows[3].active = true;
+        rows[3].cls = "removed";
+      } else if(step.kind==="router-network"){
+        rows[2].active = true;
+        rows[2].cls = "removed";
+      } else if(step.kind==="router-reframe"){
+        rows[3].active = true;
+        rows[3].cls = "added";
+      } else if(step.kind==="receiver-layer"){
+        rows[Math.min(step.layer,4)].active = true;
+        if(step.layer===3 || step.layer===2 || step.layer===1) rows[step.layer].cls = "removed";
+      }
+    }
+
+    $("sizeEvolution").innerHTML = rows.map((r)=>`
+      <div class="sizeStep ${r.cls}" style="${r.active?'border-color:#68ddff;background:#10263b':''}">
+        <div class="sizeLabel">${r.name}</div>
+        <div>
+          <div class="sizeBar"><i style="width:${Math.max(6,100*r.size/max)}%"></i></div>
+          <div class="mini">${r.note}</div>
+        </div>
+        <div class="sizeVal">${fmtB(r.size)}</div>
+      </div>
+    `).join("") + `
+      <div class="mini" style="margin-top:4px">
+        ${phase==="encap"
+          ? 'During encapsulation, each lower layer adds control information, so the packet grows.'
+          : 'During forwarding/decapsulation, headers are read and removed as the information moves upward.'}
+      </div>`;
+  }
+
+
+  function updateMessageFlow(){
+    const box = $("messageFlowBox");
+    if(!box) return;
+
+    const total = scenario.fragments.length;
+    const step = currentStep();
+    let sent = 0;
+
+    if(step && (step.kind==="link-transit" || step.kind==="router-physical")){
+      sent = Math.floor(stageProgress()*total);
+    } else if(step && step.kind==="receiver-layer"){
+      sent = step.layer < 4 ? total : 0;
+    } else if(step && step.kind==="receiver-layer" && step.layer===0){
+      sent = total;
+    }
+
+    const chunks = scenario.fragments.map((f,i)=>{
+      let cls = "";
+      if(i < sent) cls="sent";
+      if(i===sim.selectedPacket) cls+=" active";
+      return `<span class="messageChunk ${cls}">
+        P${i+1}: ${fmtB(f.size)}
+      </span>`;
+    }).join("");
+
+    box.innerHTML = `
+      <div class="messageFlowTitle">Message transmission</div>
+      <div class="mini">
+        "${scenario.message.slice(0,45)}${scenario.message.length>45?"…":""}"
+        <br>${total} packet(s) generated from ${fmtB(scenario.bytes)} of application data.
+      </div>
+      <div class="messageChunks">${chunks || "No packets"}</div>
+      <div class="mini" style="margin-top:8px">
+        Sent: ${sent}/${total} packets
+      </div>`;
+  }
+
+  function estimateRealNetworkTime(){
+    const profile=mediumProfile();
+    const hops=scene.route.length>=2 ? scene.route.length-1 : 0;
+    const frameOverhead=18;
+    if(hops===0) return {total:0,transmission:0,propagation:0,processing:0,queueing:0,estimatedDistanceKm:0,unavailable:true};
+    const totalFrameBytes=scenario.fragments.reduce((sum,f)=>sum+f.size+frameOverhead,0);
+
+    // Serialization occurs on each hop.
+    const txSeconds=(totalFrameBytes*8)/(profile.rate*1e6)*hops;
+
+    // Use a realistic conceptual geographic span. In manual mode we estimate
+    // roughly 100 km per hop; signal propagation in fiber/copper is ~2e8 m/s.
+    const estimatedDistanceKm=Math.max(10,hops*100);
+    const propagationSeconds=(estimatedDistanceKm*1000)/2e8;
+
+    // Modest per-router processing.
+    const processingSeconds=Math.max(0,hops-1)*0.00015;
+
+    // Queueing depends on selected condition rather than animation length.
+    const queuePerHopMs={
+      Clean:0.15,
+      Busy:3.0,
+      Noisy:0.6,
+      Lossy:1.2
+    }[scenario.condition] ?? 0.15;
+    const queueSeconds=(queuePerHopMs/1000)*hops;
+
+    let total=txSeconds+propagationSeconds+processingSeconds+queueSeconds;
+
+    // TCP application delivery often requires connection/ACK interactions.
+    // Add approximately one RTT-equivalent only for TCP to avoid implying
+    // pure one-way serialization is the whole user-perceived delay.
+    if(scenario.transport==="TCP"){
+      total += 2*propagationSeconds + 0.0015;
+    }
+    return {
+      total,
+      transmission:txSeconds,
+      propagation:propagationSeconds,
+      processing:processingSeconds,
+      queueing:queueSeconds,
+      estimatedDistanceKm
+    };
+  }
+
+  function formatLatency(seconds){
+    if(seconds<0.001) return `${(seconds*1e6).toFixed(0)} µs`;
+    if(seconds<1) return `${(seconds*1000).toFixed(2)} ms`;
+    return `${seconds.toFixed(3)} s`;
+  }
+
+  function updateRealNetworkTime(){
+    const e=estimateRealNetworkTime();
+    const durationLabel=$("durationLabel");
+    if(durationLabel) durationLabel.textContent=e.unavailable ? "Estimated real time: no route" : `Estimated real time: ${formatLatency(e.total)}`;
+  }
+
+
+  function fragmentBitPreview(fragmentIndex){
+    const f=scenario.fragments[fragmentIndex];
+    if(!f)return "";
+    const seg=scenario.segments[f.segment];
+    const encoder=new TextEncoder();
+    const bytes=Array.from(encoder.encode(scenario.message));
+
+    // Approximate which application payload bytes belong to this transport segment.
+    const start=seg.seq;
+    const end=Math.min(bytes.length,start+seg.data);
+    const payload=bytes.slice(start,end);
+
+    // Show a concise preview of the actual message bits.
+    const bits=payload.slice(0,24).map(b=>b.toString(2).padStart(8,"0")).join(" ");
+    return bits + (payload.length>24 ? " …" : "");
+  }
+
+  function currentQueuePacketIndex(){
+    const step=currentStep();
+    if(!step)return 0;
+
+    if(step.kind==="link-transit"){
+      const count=Math.max(1,scenario.fragments.length);
+      return clamp(Math.floor(stageProgress()*count),0,count-1);
+    }
+
+    // Before first transmission all packets are queued.
+    const firstTransit=scenario.steps.findIndex(s=>s.kind==="link-transit");
+    if(firstTransit<0)return -1;
+    if(sim.step<firstTransit)return 0;
+
+    return clamp(sim.selectedPacket,0,Math.max(0,scenario.fragments.length-1));
+  }
+
+  function updateSenderQueue(force=false){
+    const box=$("senderQueue");
+    if(!box)return;
+    const active=currentQueuePacketIndex();
+    const firstTransit=scenario.steps.findIndex(s=>s.kind==="link-transit");
+    const beforeTransit=firstTransit<0 || sim.step<firstTransit;
+    const signature=`${active}|${beforeTransit}|${scenario.fragments.map(f=>f.size).join(",")}`;
+    if(!force && signature===lastQueueSignature) return;
+    lastQueueSignature=signature;
+
+    const tip=$("queueBitsTooltip");
+    if(tip) tip.style.display="none";
+
+    box.innerHTML=scenario.fragments.map((f,i)=>{
+      let state="waiting";
+      if(!beforeTransit){
+        if(i<active)state="sent";
+        else if(i===active)state="sending";
+      }
+      return `<span class="queuePacket ${state}" data-qpacket="${i}">
+        P${i+1} · ${fmtB(f.size)}<br>
+        <span class="mini">${state==="sent"?"sent":state==="sending"?"sending":"waiting"}</span>
+      </span>`;
+    }).join("");
+
+    document.querySelectorAll("[data-qpacket]").forEach(el=>{
+      el.addEventListener("mouseenter",e=>{
+        const idx=+el.dataset.qpacket;
+        tip.innerHTML=`<b>Packet ${idx+1} payload bits</b><br>${fragmentBitPreview(idx) || "No payload bits"}`;
+        tip.style.display="block";
+      });
+      el.addEventListener("mousemove",e=>{
+        tip.style.left=Math.min(window.innerWidth-430,e.clientX+14)+"px";
+        tip.style.top=Math.min(window.innerHeight-120,e.clientY+14)+"px";
+      });
+      el.addEventListener("mouseleave",()=>{ tip.style.display="none"; });
+    });
+  }
+
+  function renderUI(){
+    $("msgBytes").textContent = fmtB(scenario.bytes);
+    $("segmentCount").textContent = scenario.segments.length;
+    $("fragmentCount").textContent = scenario.fragments.length;
+    $("frameCount").textContent = scenario.framesPerHop;
+    buildLayerButtons();
+    buildPacketList();
+    buildTimeline();
+    updateStepUI();
+    updateSplitInfo();
+    updateSizeEvolution();
+    updateMessageFlow();
+    updateSenderQueue(true);
+    updateRealNetworkTime();
+    updateMediumInfo();
+  }
+
+  function syncLabels(){
+    const routersValue = clamp(parseInt($("routers").value || "0",10),0,12);
+    $("routers").value = routersValue;
+    if($("routersNumber")) $("routersNumber").value = routersValue;
+    $("routersVal").textContent = routersValue;
+    $("mtuVal").textContent = `${$("mtu").value} B`;
+    $("segmentVal").textContent = `${$("segmentSize").value} B`;
+    const sp = +$("speed").value;
+    $("speedVal").textContent = `${sp.toFixed(2).replace(/0$/,"").replace(/\.$/,"")}×`;
+  }
+
+  function jumpStep(i){
+    sim.playing = false;
+    $("play").textContent = "▶ Play";
+    sim.step = clamp(i,0,scenario.steps.length-1);
+    sim.t = scenario.steps[sim.step].start;
+    updateStepUI();
+  }
+
+  function tick(dt){
+    if(sim.playing){
+      const speed = +$("speed").value;
+      sim.t += dt*speed;
+      if(sim.t >= scenario.duration){
+        sim.t = scenario.duration;
+        sim.playing = false;
+        $("play").textContent = "▶ Replay";
+      }
+      let idx = scenario.steps.findIndex(s=>sim.t >= s.start && sim.t < s.end);
+      if(idx < 0) idx = scenario.steps.length-1;
+      if(idx !== sim.step){
+        sim.step = idx;
+        updateStepUI();
+      }else{
+        $("timeLabel").textContent = `Progress: ${scenario.duration ? Math.round(sim.t/scenario.duration*100) : 0}%`;
+        $("scrub").value = Math.round(sim.t/scenario.duration*1000);
+      }
+    }
+  }
+
+  function defaultCameraZoom(){
+    const w = Math.max(320, canvas.clientWidth || 0);
+    const h = Math.max(420, canvas.clientHeight || 0);
+    const worldSpan = Math.max(920, Math.min(1500, 820 + scenario.routers*65));
+    const horizontalFit = (w * 0.82) / (worldSpan * 0.52);
+    const verticalFit = (h * 0.72) / 360;
+    return clamp(Math.min(horizontalFit, verticalFit), 0.22, 1.35);
+  }
+
+  function resetCamera(){
+    camera.yaw = -0.38;
+    camera.pitch = 0.34;
+    camera.zoom = defaultCameraZoom();
+  }
+
+  function bindMain(){
+    const advancedToggle=$("advancedToggle");
+    const advancedPanel=$("advancedPanel");
+    if(advancedToggle && advancedPanel){
+      advancedToggle.setAttribute("aria-expanded","false");
+      advancedToggle.onclick=()=>{
+        const open=advancedPanel.classList.toggle("open");
+        advancedToggle.setAttribute("aria-expanded", String(open));
+        advancedToggle.textContent=open ? "⚙ Hide advanced network options" : "⚙ Advanced network options";
+      };
+    }
+
+    let resizeRequest = 0;
+    const scheduleCanvasResize = ()=>{
+      cancelAnimationFrame(resizeRequest);
+      resizeRequest = requestAnimationFrame(resizeCanvas);
+    };
+    window.addEventListener("resize", scheduleCanvasResize);
+    window.addEventListener("orientationchange", scheduleCanvasResize);
+    if(window.ResizeObserver){
+      const viewerResizeObserver = new ResizeObserver(scheduleCanvasResize);
+      viewerResizeObserver.observe(canvas.parentElement);
+    }
+    canvas.addEventListener("pointerdown", e=>{
+      drag = {x:e.clientX, y:e.clientY, yaw:camera.yaw, pitch:camera.pitch};
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", e=>{
+      if(!drag) return;
+      camera.yaw = drag.yaw + (e.clientX-drag.x)*.008;
+      camera.pitch = clamp(drag.pitch + (e.clientY-drag.y)*.006,-1.05,1.05);
+    });
+    canvas.addEventListener("pointerup", e=>{
+      if(drag && Math.hypot(e.clientX-drag.x, e.clientY-drag.y) < 5){
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX-rect.left, y = e.clientY-rect.top;
+        let best=null, bd=1e9;
+        clickable.forEach(c=>{
+          const d = Math.hypot(x-c.x,y-c.y);
+          if(d < c.r && d < bd){ best=c; bd=d; }
+        });
+        if(best){
+          if(best.type==="hostLayer"){ explainLayer(best.layer); }
+          else if(best.type==="endpoint"){ explainEndpoint(best.endpoint); }
+          else if(best.type==="router"){ toggleRouter(best.router); }
+          else if(best.type==="routerLayer"){ explainRouterLayer(best.router,best.layer); }
+          else if(best.type==="packet"){ sim.selectedPacket=best.packet; buildPacketList(); updateHeaders(); updateSplitInfo(); updateSizeEvolution(); explainPacket(best.packet); }
+        }
+      }
+      drag = null;
+    });
+    canvas.addEventListener("wheel", e=>{
+      e.preventDefault();
+      camera.zoom = clamp(camera.zoom*Math.exp(-e.deltaY*.001), .22, 2.7);
+    }, {passive:false});
+    canvas.addEventListener("dblclick", resetCamera);
+
+    $("rebuild").onclick = rebuild;
+    $("resetCamera").onclick = resetCamera;
+    $("randomize").onclick = ()=>{
+      const msgs = [
+        "Hello! Can we meet after class?",
+        "GET /lesson2/slides HTTP/1.1",
+        "Sending the laboratory report attachment.",
+        "Voice sample: good morning!",
+        "Sensor reading: temperature=24.6 C"
+      ];
+      $("message").value = msgs[Math.floor(Math.random()*msgs.length)];
+      $("appType").selectedIndex = Math.floor(Math.random()*$("appType").options.length);
+      $("transport").selectedIndex = Math.floor(Math.random()*$("transport").options.length);
+      $("condition").selectedIndex = Math.floor(Math.random()*$("condition").options.length);
+      $("medium").selectedIndex = Math.floor(Math.random()*$("medium").options.length);
+      $("routers").value = Math.floor(Math.random()*9)+4;
+      $("mtu").value = [300,500,700,1000,1400][Math.floor(Math.random()*5)];
+      $("segmentSize").value = [240,480,900,1200][Math.floor(Math.random()*4)];
+      syncLabels();
+      rebuild();
+    };
+
+    ["mtu","segmentSize","speed"].forEach(id=>$(id).addEventListener("input", syncLabels));
+
+    const routerSlider=$("routers");
+    const routerNumber=$("routersNumber");
+    let routerRebuildFrame=0;
+    const applyRouterCount=value=>{
+      const count=clamp(parseInt(value || "0",10),0,12);
+      routerSlider.value=count;
+      if(routerNumber) routerNumber.value=count;
+      syncLabels();
+      cancelAnimationFrame(routerRebuildFrame);
+      routerRebuildFrame=requestAnimationFrame(()=>{
+        rebuild();
+        resetCamera();
+      });
+    };
+    routerSlider.addEventListener("input",e=>applyRouterCount(e.target.value));
+    if(routerNumber){
+      routerNumber.addEventListener("input",e=>{
+        if(e.target.value!=="") applyRouterCount(e.target.value);
+      });
+      routerNumber.addEventListener("change",e=>applyRouterCount(e.target.value));
+    }
+
+    ["appType","transport","senderType","receiverType","medium","condition","forceFragment","showBits","showAllPackets"].forEach(id=>{
+      const el=$(id);
+      if(el) el.addEventListener("change", rebuild);
+    });
+    $("message").addEventListener("change", rebuild);
+
+
+    $("play").onclick = ()=>{
+      if(sim.waitingForRoute){
+        recomputeRoute(sim.routeAnchor);
+        if(scene.route.length<2){
+          $("play").textContent="⏳ Waiting for route";
+          updateStepUI();
+          return;
+        }
+        rebuildLiveRoute(sim.routeAnchor,"Route restored",null,true);
+        return;
+      }
+      if(sim.t >= scenario.duration-.01){ sim.t=0; sim.step=0; }
+      sim.playing = !sim.playing;
+      $("play").textContent = sim.playing ? "❚❚ Pause" : "▶ Play";
+      updateStepUI();
+    };
+    $("prev").onclick = ()=>jumpStep(sim.step-1);
+    $("next").onclick = ()=>jumpStep(sim.step+1);
+    const queueBox=$("senderQueue");
+    if(queueBox) queueBox.addEventListener("mouseleave",()=>{ const tip=$("queueBitsTooltip"); if(tip) tip.style.display="none"; });
+    window.addEventListener("blur",()=>{ const tip=$("queueBitsTooltip"); if(tip) tip.style.display="none"; });
+
+    $("scrub").oninput = e=>{
+      sim.playing=false;
+      sim.resumeWhenRouteAvailable=false;
+      $("play").textContent=sim.waitingForRoute ? "⏳ Waiting for route" : "▶ Play";
+      sim.t = (+e.target.value/1000)*scenario.duration;
+      let idx = scenario.steps.findIndex(s=>sim.t >= s.start && sim.t < s.end);
+      if(idx < 0) idx = scenario.steps.length-1;
+      sim.step = clamp(idx,0,scenario.steps.length-1);
+      updateStepUI();
+    };
+  }
+
+  function animate(now){
+    const dt = Math.min(0.05, (now-lastFrame)/1000);
+    lastFrame = now;
+    tick(dt);
+    updateSenderQueue();
+    updateRealNetworkTime();
+    drawScene();
+    requestAnimationFrame(animate);
+  }
+
+  bindMain();
+  resizeCanvas();
+  syncLabels();
+  rebuild();
+  resetCamera();
+  resizeCanvas();
+  explainLayer(0);
+  requestAnimationFrame(animate);
+})();
+</script>
+<div id="queueBitsTooltip" class="queueBitsTooltip"></div></body>
+</html>

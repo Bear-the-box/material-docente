@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 6 — Application Layer Explorer</title>
+<style>
+:root{
+  --bg:#071426;--panel:#10233b;--panel2:#142b47;--line:#294562;
+  --text:#edf5ff;--muted:#9db2ca;--blue:#36a7ff;--cyan:#5bd5ed;
+  --green:#35c99a;--amber:#ffbd59;--red:#ff737d;--purple:#b89cff;
+  --zoom:1;--rx:7deg;--ry:-8deg;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 75% -15%,#173c65 0,transparent 42%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit}
+.app{min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 24px;border-bottom:1px solid #28415d;background:rgba(5,17,32,.84);position:sticky;top:0;z-index:20;backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,#36a7ff,#1764c2);display:grid;place-items:center;box-shadow:0 8px 25px #1689ff40;font-size:20px}
+.brand strong{display:block;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.brand small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{font-size:11px;color:#b9d6f2;border:1px solid #345474;border-radius:99px;padding:7px 11px;background:#0e2036}
+.btn{border:1px solid #3b5a7b;background:#183653;color:var(--text);padding:9px 13px;border-radius:10px;cursor:pointer;font-weight:650;font-size:12px;transition:.18s}
+.btn:hover{border-color:var(--blue);background:#20466c;transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,#1689e8,#2562c5);border-color:#4daeff;box-shadow:0 5px 20px #1689e833}
+.btn.green{background:#12654f;border-color:#2db98d}
+.btn.subtle{background:#0d2035}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1700px;margin:0 auto}
+.sidebar{padding:22px 14px 30px 20px;border-right:1px solid #203b58;min-height:calc(100vh - 71px);position:sticky;top:71px;height:calc(100vh - 71px);overflow:auto}
+.side-title{font-size:10px;letter-spacing:.16em;color:#7692af;text-transform:uppercase;font-weight:800;margin:3px 9px 12px}
+.nav-group{margin-bottom:19px}
+.nav-group-title{font-size:12px;font-weight:800;color:#c5d8eb;margin:0 8px 7px;display:flex;align-items:center;gap:8px}
+.nav-group-title span{font-size:10px;color:#6d91b7;border:1px solid #31516f;border-radius:6px;padding:2px 5px}
+.nav-item{width:100%;display:flex;align-items:center;gap:9px;text-align:left;background:transparent;border:1px solid transparent;color:#9fb4ca;padding:9px 10px;border-radius:9px;margin:2px 0;cursor:pointer;font-size:12px}
+.nav-item:hover{background:#132b45;color:#eaf5ff}
+.nav-item.active{background:linear-gradient(90deg,#143d63,#15304b);border-color:#2e6da3;color:#fff;box-shadow:inset 3px 0 #38aaff}
+.nav-item .num{font-size:10px;color:#7ea1c4;min-width:18px}
+.nav-item.active .num{color:#73c8ff}
+.nav-note{margin:24px 8px 0;padding:12px;border:1px solid #284560;border-radius:12px;background:#0d2035;color:#91a9c2;font-size:11px;line-height:1.55}
+main{min-width:0;padding:26px clamp(16px,3vw,42px) 60px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin:3px 0 22px}
+.eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#5bc9ef;font-weight:850}
+.hero h1{font-size:clamp(26px,3vw,40px);letter-spacing:-.035em;margin:7px 0 6px;line-height:1.08}
+.hero p{margin:0;color:#a9bfd5;font-size:13px;line-height:1.55;max-width:760px}
+.hero-side{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hero-tag{border:1px solid #315371;background:#102741;color:#b6d5ef;border-radius:9px;padding:8px 10px;font-size:10px;white-space:nowrap}
+.lesson-head{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin:18px 0 12px}
+.lesson-head h2{font-size:22px;margin:4px 0 5px;letter-spacing:-.02em}
+.lesson-head p{margin:0;color:var(--muted);font-size:12px;max-width:760px;line-height:1.5}
+.lesson-index{font-size:10px;letter-spacing:.12em;color:#74cfff;text-transform:uppercase;font-weight:800}
+.lesson-controls{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.stage-card{border:1px solid #2a4968;border-radius:18px;overflow:hidden;background:linear-gradient(145deg,#102943,#0a1b2e 78%);box-shadow:0 18px 55px #0003}
+.stage-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 15px;border-bottom:1px solid #28445f;background:#0e2137}
+.stage-toolbar .left{display:flex;align-items:center;gap:9px;font-size:11px;color:#b8cce0}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#35d3a0;box-shadow:0 0 0 4px #35d3a022}
+.view-tools{display:flex;gap:5px;align-items:center}
+.view-tools button{width:29px;height:27px;padding:0;border-radius:7px;font-size:14px}
+.stage-frame{height:430px;overflow:auto;position:relative;perspective:1200px;cursor:grab;background:
+ radial-gradient(ellipse at 50% 0%,#204b70 0,transparent 55%),
+ linear-gradient(180deg,#0d2239,#08182a)}
+.stage-frame.dragging{cursor:grabbing}
+.scene-world{width:min(100%,1100px);min-width:720px;margin:0 auto;padding:28px 28px 30px;transform:perspective(1200px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--zoom));transform-style:preserve-3d;transform-origin:50% 0;transition:transform .25s ease}
+.scene-world.flat{--rx:0deg;--ry:0deg}
+.scene-floor{position:relative;border:1px solid #315573;border-radius:16px;background:linear-gradient(145deg,#132e49dd,#0b1d31f2);padding:20px 20px 18px;box-shadow:0 25px 35px #0004;transform-style:preserve-3d}
+.scene-floor:before{content:"";position:absolute;inset:10px;border:1px dashed #3c6689;border-radius:10px;pointer-events:none;transform:translateZ(-12px)}
+.scene-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 17px;color:#91b1ce;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.scene-label b{color:#d7ebff;font-size:10px}
+.actors{display:grid;grid-template-columns:repeat(var(--actor-count),minmax(0,1fr));gap:12px;position:relative;z-index:2;transform-style:preserve-3d}
+.actor{min-height:94px;border:1px solid #3b6587;border-radius:12px;background:linear-gradient(145deg,#1d4161,#102841);padding:12px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 11px 0 #061321,0 17px 23px #0004;transform:translateZ(24px);transition:.25s}
+.actor .actor-icon{font-size:23px;margin-bottom:5px;filter:drop-shadow(0 3px 4px #0005)}
+.actor strong{font-size:12px;color:#f0f7ff}
+.actor small{font-size:10px;color:#9db9d3;margin-top:3px;line-height:1.3}
+.actor.active{border-color:#58d6f2;box-shadow:0 0 0 2px #58d6f233,0 11px 0 #061321,0 17px 28px #1595ff45;transform:translateZ(34px) translateY(-3px)}
+.timeline-title{display:flex;align-items:center;gap:9px;margin:24px 0 8px;color:#91b1ce;font-size:10px;letter-spacing:.13em;text-transform:uppercase}
+.timeline-title:after{content:"";height:1px;flex:1;background:#2c4d6a}
+.timeline{display:flex;flex-direction:column;gap:7px;min-height:56px;position:relative;z-index:1}
+.timeline-empty{border:1px dashed #365571;border-radius:10px;padding:17px;text-align:center;color:#7995b1;font-size:11px;background:#0c2035aa}
+.message-row{border:1px solid #294b68;background:#0b2035d9;border-radius:11px;overflow:hidden;animation:appear .35s ease both;box-shadow:0 8px 16px #0002}
+@keyframes appear{from{opacity:0;transform:translateY(-7px) translateZ(10px)}to{opacity:1;transform:translateY(0) translateZ(0)}}
+.arrow-track{height:51px;position:relative;background:linear-gradient(90deg,#102943,#0c2035)}
+.arrow-track svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.arrow-label{position:absolute;top:50%;transform:translate(-50%,-50%);max-width:260px;padding:5px 9px;border:1px solid #436886;border-radius:7px;background:#102943;color:#f2f8ff;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 10px #0005}
+.message-foot{display:flex;gap:10px;align-items:flex-start;padding:8px 11px 9px;border-top:1px solid #203d58;color:#a8bfd5;font-size:10px;line-height:1.4}
+.message-foot .step-no{color:#68caff;font-weight:900;letter-spacing:.08em;white-space:nowrap}
+.stage-status{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 15px;border-top:1px solid #294661;background:#0c1f34;color:#8faac4;font-size:10px}
+.progress{height:5px;background:#1d3a56;border-radius:9px;overflow:hidden;flex:1;max-width:180px}
+.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f9fff,#42d0c2);transition:width .25s}
+.below-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:14px;margin-top:15px}
+.panel{border:1px solid #294762;border-radius:15px;background:linear-gradient(145deg,#112a44,#0d2035);padding:16px;min-width:0}
+.panel-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.panel-icon{width:27px;height:27px;border-radius:8px;display:grid;place-items:center;background:#164b77;color:#77d3ff;font-size:13px}
+.panel h3{font-size:13px;margin:0}
+.panel-kicker{color:#6faedb;font-size:9px;letter-spacing:.13em;text-transform:uppercase;font-weight:850;margin-bottom:4px}
+.problem{border-left:3px solid var(--amber);padding:8px 11px;margin:0 0 12px;background:#382d1b55;color:#e7d7b9;font-size:11px;line-height:1.5;border-radius:0 8px 8px 0}
+.info-copy{color:#b9cce0;font-size:11px;line-height:1.6;margin:0 0 12px}
+.fact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fact{border:1px solid #2a4965;border-radius:9px;padding:9px;background:#0b1f34}
+.fact b{display:block;color:#75caff;font-size:9px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.fact span{display:block;color:#d3e2f1;font-size:10px;line-height:1.45}
+.points{margin:0;padding-left:17px;color:#b8cce0;font-size:11px;line-height:1.7}
+.points li{padding-left:2px;margin:2px 0}
+.quiz-question{font-size:12px;line-height:1.55;color:#e5eff9;margin:0 0 12px}
+.quiz-options{display:grid;gap:7px}
+.quiz-option{display:flex;align-items:flex-start;gap:8px;text-align:left;width:100%;padding:9px 10px;border-radius:9px;border:1px solid #2d4b68;background:#0b2035;color:#bdd0e3;font-size:10px;line-height:1.4;cursor:pointer}
+.quiz-option:hover{border-color:#58b9f4;background:#122d49}
+.quiz-option.correct{border-color:#2ec99a;background:#103a35;color:#d5fff1}
+.quiz-option.wrong{border-color:#f0787e;background:#3a202b;color:#ffe2e3}
+.quiz-option .letter{font-weight:900;color:#75caff;min-width:15px}
+.quiz-feedback{margin-top:10px;border-radius:9px;padding:10px;background:#102b43;color:#c7dced;font-size:10px;line-height:1.5;display:none}
+.quiz-feedback.show{display:block}
+.ports-wrap{margin-top:14px}
+.ports-title{font-size:10px;color:#8fb4d4;font-weight:850;text-transform:uppercase;letter-spacing:.12em;margin:0 0 8px}
+.port-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.port-item{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;background:#0b1e32;border:1px solid #294660;border-radius:7px;font-size:10px;color:#b9cce0}
+.port-item b{color:#edf6ff}
+.port-item em{font-style:normal;color:#6bc9ee}
+.layer-stack{display:grid;gap:5px}
+.layer-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px solid #2c4b68;border-radius:7px;background:#0b1e32;color:#9db4ca;font-size:10px}
+.layer-row b{color:#d6e6f5}
+.layer-row.active{border-color:#3aafff;background:linear-gradient(90deg,#174d79,#102b47);box-shadow:inset 3px 0 #50c4ff}
+.layer-row.active b{color:#fff}
+.model-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.model-card{border:1px solid #2b4b67;border-radius:8px;padding:8px;background:#0b2035}
+.model-card b{display:block;color:#75caff;font-size:9px;letter-spacing:.08em;margin-bottom:4px}
+.model-card span{font-size:10px;color:#b8cce0;line-height:1.4;display:block}
+.note{border:1px solid #3a5d7c;border-radius:10px;background:#0b2035;padding:10px 12px;color:#9db7d0;font-size:10px;line-height:1.55;margin-top:12px}
+.note strong{color:#d5eaff}
+.footer-note{color:#6986a3;font-size:10px;line-height:1.6;margin:18px 2px 0}
+.hide{display:none!important}
+@media(max-width:1050px){.layout{grid-template-columns:210px minmax(0,1fr)}.sidebar{padding-left:12px}.below-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.topbar{padding:11px 13px}.top-actions .pill{display:none}.layout{display:block}.sidebar{position:relative;top:auto;height:auto;min-height:0;border-right:0;border-bottom:1px solid #203b58;padding:10px 12px;display:flex;gap:10px;overflow:auto}.side-title,.nav-note{display:none}.nav-group{min-width:190px;margin:0}.nav-group-title{font-size:10px}.nav-item{white-space:nowrap;padding:7px 8px}.hero{display:block}.hero-side{justify-content:flex-start;margin-top:12px}.lesson-head{display:block}.lesson-controls{justify-content:flex-start;margin-top:12px}.stage-frame{height:390px}.scene-world{padding:20px 16px;min-width:680px}.stage-toolbar{align-items:flex-start}.stage-status{flex-wrap:wrap}.progress{order:3;max-width:none;flex-basis:100%}main{padding:19px 12px 40px}.fact-grid{grid-template-columns:1fr}.port-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">⌘</div>
+      <div><strong>Computer Networks · Chapter 6</strong><small>Interactive Application Layer Explorer</small></div>
+    </div>
+    <div class="top-actions">
+      <span class="pill">5-part lecture · ≈27 min</span>
+      <button class="btn subtle" id="resetAll">Reset lesson</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-title">Chapter navigation</div>
+      <div id="navigation"></div>
+      <div class="nav-note"><strong>How to explore</strong><br>Choose a lesson, then press <em>Play next step</em>. Each message stays on the vertical timeline so you can follow the complete exchange. Drag the scene to rotate it; use + / − to zoom.</div>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Chapter 6 · The application layer</div>
+          <h1>How network applications talk</h1>
+          <p>Explore the services, protocols and message exchanges that let programs discover each other, exchange data, send mail, transfer files and share resources.</p>
+        </div>
+        <div class="hero-side">
+          <span class="hero-tag">CLIENT ↔ SERVER</span>
+          <span class="hero-tag">PROTOCOLS & PORTS</span>
+          <span class="hero-tag">INTERACTIVE TIMELINES</span>
+        </div>
+      </section>
+
+      <section class="lesson-head">
+        <div>
+          <div class="lesson-index" id="lessonIndex">PART 1 · 1.1</div>
+          <h2 id="lessonTitle">Application-layer protocols</h2>
+          <p id="lessonSubtitle">What rules do two programs follow when they communicate?</p>
+        </div>
+        <div class="lesson-controls">
+          <button class="btn primary" id="playNext">▶ Play next step</button>
+          <button class="btn green" id="playAll">▶ Play all</button>
+          <button class="btn" id="resetScene">↺ Reset</button>
+        </div>
+      </section>
+
+      <section class="stage-card">
+        <div class="stage-toolbar">
+          <div class="left"><span class="live-dot"></span><span id="stageCaption">LIVE MESSAGE EXCHANGE</span><span id="stepCounter">0 / 0 steps</span></div>
+          <div class="view-tools">
+            <button class="btn" id="zoomOut" aria-label="Zoom out">−</button>
+            <button class="btn" id="zoomIn" aria-label="Zoom in">+</button>
+            <button class="btn" id="resetView" aria-label="Reset view">⌖</button>
+          </div>
+        </div>
+        <div class="stage-frame" id="stageFrame">
+          <div class="scene-world" id="sceneWorld">
+            <div class="scene-floor">
+              <div class="scene-label"><b id="sceneProtocol">APPLICATION PROTOCOL</b><span>DRAG TO ROTATE · ZOOM WITH + / −</span></div>
+              <div class="actors" id="actors"></div>
+              <div class="timeline-title"><span>Message timeline</span><span id="timelineCount">0 messages</span></div>
+              <div class="timeline" id="timeline"><div class="timeline-empty">Press “Play next step” to start the exchange.</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="stage-status">
+          <span id="statusText">Ready. Start the simulation.</span>
+          <div class="progress"><span id="progressFill"></span></div>
+          <span id="progressText">0%</span>
+        </div>
+      </section>
+
+      <section class="below-grid">
+        <article class="panel" id="conceptPanel">
+          <div class="panel-head"><div class="panel-icon">◇</div><div><div class="panel-kicker">Concept and purpose</div><h3>What problem does it solve?</h3></div></div>
+          <p class="info-copy">Select a lesson to explore its purpose and protocol.</p>
+        </article>
+        <article class="panel" id="quizPanel">
+          <div class="panel-head"><div class="panel-icon">?</div><div><div class="panel-kicker">Check your understanding</div><h3>Quick check</h3></div></div>
+          <p class="info-copy">A question will appear here for each lesson.</p>
+        </article>
+      </section>
+      <p class="footer-note">Content follows the supplied “Chapter 6 — The Application Layer” presentation (28 slides). The TCP three-way handshake is expanded as a prerequisite to HTTP: it belongs to the transport layer, while HTTP is an application-layer protocol. The diagrams are conceptual teaching visualisations, not packet captures.</p>
+    </main>
+  </div>
+</div>
+
+<script>
+const lessons = [
+{
+ id:"protocols", group:"1", index:"1.1", title:"Application protocols and communication models",
+ subtitle:"What rules do two programs follow when they communicate?",
+ protocol:"APPLICATION-LAYER PROTOCOL",
+ problem:"Two programs need a shared way to describe requests, responses and the meaning of exchanged data. Without common rules, the receiver cannot reliably interpret a message.",
+ how:"An application-layer protocol defines the message types, the syntax of each message, the semantics of its fields and the rules governing when messages are sent and answered.",
+ facts:[
+  ["Message types","For example, request and response."],
+  ["Syntax","The fields, order and format inside a message."],
+  ["Semantics","What each field means; for example, HTTP 200 means OK."],
+  ["Rules","When a process sends, waits, replies or closes."]
+ ],
+ bullets:["Client–server: an always-on server waits; clients initiate communication. Web, e-mail and DNS use this model.","Peer-to-peer (P2P): each peer can act as both a client and a server. Peers exchange resources directly.","The application layer is the top layer in the five-layer model; it relies on the transport layer below it."],
+ layers:[["Application","HTTP · DNS · DHCP · SMTP · FTP · SNMP · P2P",true],["Transport","TCP · UDP",false],["Network","IP · routing",false],["Data link","Frames · local delivery",false],["Physical","Bits · signals",false]],
+ models:[["CLIENT–SERVER","One always-on server waits; clients initiate requests."],["PEER-TO-PEER","Each peer can request and provide resources."]],
+ actors:[["💻","Client process","Creates a request"],["⚙️","Protocol rules","Shared message format"],["🗄️","Server process","Interprets and replies"]],
+ steps:[
+  ["client","rules","Application request","The client creates a message using the agreed protocol: a request type and its required fields.","blue"],
+  ["rules","server","Structured message","The syntax tells the receiver where fields begin and end; semantics explain what their values mean.","cyan"],
+  ["server","rules","Protocol decision","The server applies the protocol rules to decide whether and how it must respond.","green"],
+  ["rules","client","Application response","The response follows the same protocol, allowing the client to interpret the result.","green"]
+ ],
+ quiz:{q:"Which item is defined by an application-layer protocol?",options:["The route a packet takes through routers","The meaning of a field in an HTTP response","The electrical signal on an Ethernet cable","The shortest path between two IP networks"],correct:1,explain:"Application protocols define message types, syntax, semantics and communication rules. Routing is a network-layer task."}
+},
+{
+ id:"ports",group:"1",index:"1.2",title:"Processes, ports and sockets",
+ subtitle:"How does data reach the correct program on a computer?",
+ protocol:"SOCKET ENDPOINT · IP ADDRESS + PORT",
+ problem:"An IP address identifies a host, but a host may run many network applications at the same time. The operating system needs another identifier to deliver incoming data to the intended process.",
+ how:"A process uses a socket supplied by the operating system. The IP address identifies the host; the 16-bit port number identifies the destination process or service on that host.",
+ facts:[
+  ["IP address","Identifies the host."],
+  ["Port","16 bits: 0–65535. Identifies a process/service on that host."],
+  ["Server ports","Well-known ports are in the range 0–1023."],
+  ["Client ports","Clients normally use temporary ephemeral ports."]
+ ],
+ bullets:["A socket is an endpoint exposed through the socket API and is identified by an IP address and a port.","A TCP server typically calls socket() → bind() → listen() → accept().","A TCP client calls socket() and connect() to the server IP and port. UDP servers do not use listen() and accept()."],
+ ports:[["DNS","53","UDP"],["DHCP server/client","67 / 68","UDP"],["HTTP","80","TCP"],["SMTP","25","TCP"],["POP3","110","TCP"],["IMAP","143","TCP"],["FTP","21 / 20","TCP"],["TELNET","23","TCP"],["SNMP","161 / 162","UDP"],["TFTP","69","UDP"]],
+ actors:[["🗄️","Server process","Listens on port 80"],["🧩","Operating system","Maps socket to process"],["💻","Client process","Connects to server"]],
+ steps:[
+  ["server","os","socket() + bind(80)","The server creates a socket and associates it with the well-known HTTP port 80.","blue"],
+  ["server","os","listen()","The TCP server asks the operating system to wait for incoming connection requests.","blue"],
+  ["client","os","socket() + connect(IP:80)","The client creates its own socket and requests a connection to the server's IP address and port 80.","cyan"],
+  ["os","server","accept()","The server accepts the incoming connection; the two processes can now exchange data through their sockets.","green"],
+  ["client","server","send() / recv()","Application data is exchanged. Either side can close its socket when finished.","green"]
+ ],
+ quiz:{q:"A browser must contact a web server at 203.0.113.8. Which destination identifies the HTTP service?",options:["203.0.113.8:53","203.0.113.8:80","80.203.0.113.8","The browser's ephemeral port only"],correct:1,explain:"The IP address identifies the host and TCP port 80 identifies the HTTP service in this chapter's example."}
+},
+{
+ id:"dhcp",group:"2",index:"2.1",title:"DHCP: getting an address automatically",
+ subtitle:"How can a new laptop communicate before it has an IP address?",
+ protocol:"DHCP · UDP SERVER PORT 67 / CLIENT PORT 68",
+ problem:"A newly connected host has no usable IP configuration. It also may not know the DHCP server's address, so it needs a way to discover a server on the local network.",
+ how:"DHCP uses a four-message exchange known as DORA: Discover, Offer, Request and Acknowledge. The resulting configuration includes an IP address, subnet mask, default router and DNS server.",
+ facts:[
+  ["Transport","UDP; server port 67 and client port 68."],
+  ["Broadcast","A client without an address can broadcast to 255.255.255.255."],
+  ["Lease","The address is assigned for a limited period T."],
+  ["Renewal","T1 = 0.5T; retry at T2 = 0.875T."]
+ ],
+ bullets:["DHCPDISCOVER asks whether a DHCP server is available.","DHCPOFFER proposes an address and configuration; DHCPREQUEST selects an offer; DHCPACK confirms the lease.","DHCPNAK means the client must stop using the address; DHCPRELEASE returns it early.","A relay agent, often the router, can forward a broadcast request to a DHCP server on another network."],
+ actors:[["💻","New client","No IP address yet"],["📡","Local network","Broadcast domain"],["🗄️","DHCP server","Address pool"]],
+ steps:[
+  ["client","lan","1 · DHCPDISCOVER","The client broadcasts because it has no IP address and does not yet know where the DHCP server is.","blue"],
+  ["server","client","2 · DHCPOFFER","The server offers an available address, for example 10.12.18.112, with the required configuration.","green"],
+  ["client","server","3 · DHCPREQUEST","The client announces that it wants to use the offered configuration.","blue"],
+  ["server","client","4 · DHCPACK","The server confirms the lease. The client can now configure its interface and communicate using the assigned address.","green"]
+ ],
+ quiz:{q:"A laptop has no IP address and does not know the DHCP server's location. Why does it initially broadcast DHCPDISCOVER?",options:["To ask a DNS server to resolve its own name","Because it cannot yet send a normal unicast request to a known DHCP server","To discover the MAC address of every host on the Internet","Because DHCP uses TCP connection setup"],correct:1,explain:"The client has no IP configuration and does not know the DHCP server's address, so it broadcasts the discovery message on the local network."}
+},
+{
+ id:"dns",group:"2",index:"2.2–2.4",title:"DNS: names, servers and resolution",
+ subtitle:"How does www.tsinghua.edu.cn become an IP address?",
+ protocol:"DNS · UDP PORT 53 · HIERARCHICAL DISTRIBUTED DATABASE",
+ problem:"People use memorable domain names, but network communication needs an IP address. A single central database would be difficult to maintain and would create a bottleneck.",
+ how:"DNS distributes the name database across zones and server levels. A host asks its local resolver recursively; the resolver follows referrals iteratively through root, TLD and authoritative servers when it does not already have a cached answer.",
+ facts:[
+  ["Name hierarchy","Labels are read right to left: cn → edu → tsinghua → www."],
+  ["Root servers","Refer resolvers to the appropriate top-level-domain servers."],
+  ["TLD servers","Refer resolvers to the relevant domain's authoritative servers."],
+  ["TTL cache","Stored answers reduce repeated queries; shorter TTLs make data fresher."]
+ ],
+ bullets:["A domain name is logical: it indicates the naming hierarchy, not the physical location of a computer.","Root, TLD and authoritative servers each manage or point to a different part of the hierarchy; the local server is normally the host's first contact.","Recursive: host → local server, asking for the final answer. Iterative: resolver → root → TLD → authoritative, with each server answering or referring to the next.","A cached answer may let a later lookup finish with only host ↔ local resolver messages."],
+ actors:[["💻","Host","Needs an IP address"],["🗄️","Local resolver","Recursive service + cache"],["🌐","Root server","Points to TLD"],["🏷️","TLD server","Points to domain zone"],["📚","Authoritative","Holds the zone record"]],
+ steps:[
+  ["host","local","1 · Recursive query","The host asks its local DNS server to find the final address for www.tsinghua.edu.cn.","blue"],
+  ["local","root","2 · Iterative query","If the answer is not cached, the local resolver asks a root server where to find the .cn TLD service.","blue"],
+  ["root","local","3 · Referral to .cn","The root server does not normally return the host's address; it tells the resolver which TLD server to ask.","green"],
+  ["local","tld","4 · Query the TLD","The resolver asks the .cn TLD server about the authoritative name servers for the relevant domain.","blue"],
+  ["tld","local","5 · Referral to authoritative","The TLD server identifies the authoritative server for the domain.","green"],
+  ["local","auth","6 · Ask for the host record","The resolver asks the authoritative server for the address of www.tsinghua.edu.cn.","blue"],
+  ["auth","local","7 · DNS answer","The authoritative server returns the record. The local resolver can cache it according to its TTL.","green"],
+  ["local","host","8 · Final answer","The local resolver returns the IP address to the host. A later query may be answered from cache.","green"]
+ ],
+ quiz:{q:"A local DNS resolver already has a valid cached answer for a requested name. What is normally avoided?",options:["The host asking its local resolver","The local resolver returning the answer","Queries to root, TLD and authoritative servers","The use of the domain name"],correct:2,explain:"A valid cache entry lets the local resolver answer without repeating the iterative lookup through root, TLD and authoritative servers."}
+},
+{
+ id:"handshake",group:"3",index:"3.0 · prerequisite",title:"TCP three-way handshake",
+ subtitle:"Before HTTP data can flow over TCP, the endpoints establish a connection.",
+ protocol:"TCP · TRANSPORT-LAYER CONNECTION SETUP",
+ problem:"Before a TCP application exchange begins, both endpoints need to establish connection state and synchronise their initial sequence numbers.",
+ how:"TCP uses SYN, SYN-ACK and ACK. The client proposes an initial sequence number; the server acknowledges it and proposes its own; the client acknowledges the server's number.",
+ facts:[
+  ["Step 1","Client sends SYN with sequence number x."],
+  ["Step 2","Server sends SYN-ACK with sequence y and acknowledgement x + 1."],
+  ["Step 3","Client sends ACK acknowledging y + 1."],
+  ["Result","Both endpoints enter the ESTABLISHED state."]
+ ],
+ bullets:["This handshake belongs to TCP in the transport layer; it is not an application-layer protocol.","The application-layer protocol (for example HTTP) can exchange its messages after the TCP connection is established.","The acknowledgement number indicates the next sequence number expected from the other endpoint."],
+ note:"The chapter presentation says that the browser opens a TCP connection before sending an HTTP request. This interactive sequence expands that step; the handshake is transport-layer behaviour.",
+ actors:[["💻","Client","CLOSED → SYN-SENT"],["🗄️","Server","LISTEN → SYN-RECEIVED"]],
+ steps:[
+  ["client","server","SYN · seq = 1000","The client requests a TCP connection and chooses initial sequence number x = 1000. The server has not yet acknowledged the request.","blue"],
+  ["server","client","SYN-ACK · seq = 5000 · ack = 1001","The server acknowledges the client's SYN (1000 + 1) and sends its own SYN with initial sequence number y = 5000.","green"],
+  ["client","server","ACK · seq = 1001 · ack = 5001","The client acknowledges the server's SYN (5000 + 1). Both endpoints now consider the connection established.","cyan"]
+ ],
+ quiz:{q:"The server receives a SYN with sequence number 1000. Which acknowledgement number should it place in its SYN-ACK?",options:["1000","1001","5000","5001"],correct:1,explain:"A SYN consumes one sequence number. The server acknowledges the next expected number: 1000 + 1 = 1001."}
+},
+{
+ id:"web",group:"3",index:"3.1",title:"The Web: URL, HTTP and HTML",
+ subtitle:"What happens between clicking a link and seeing a page?",
+ protocol:"URL + HTTP OVER TCP + HTML CONTENT",
+ problem:"A browser needs to identify a resource, locate its host, request it using a shared protocol and interpret the returned document.",
+ how:"The URL identifies the protocol, host, optional port and path. DNS resolves the host name; the browser establishes a TCP connection and sends an HTTP request. The server returns an HTTP response containing the page, commonly HTML.",
+ facts:[
+  ["URL","protocol://host:port/path"],
+  ["HTTP","Request/response protocol; in this chapter, TCP port 80."],
+  ["HTML","Markup language used to describe page structure; it is not a network protocol."],
+  ["Page types","Static files, dynamically generated pages or active code run by the browser."]
+ ],
+ bullets:["Port 80 is the default HTTP port and is normally omitted from the URL. If no path is specified, the home page is requested.","HTTP is stateless: one request does not automatically give the server memory of previous requests.","A browser may fetch additional objects, such as images, after receiving the HTML document."],
+ actors:[["🌐","Browser","Reads URL + renders HTML"],["🔎","DNS resolver","Finds server IP"],["🗄️","Web server","Returns requested resource"]],
+ steps:[
+  ["browser","browser","1 · Read the URL","Example: http://www.tsinghua.edu.cn/publish/index.html. The browser extracts the protocol, host and path.","blue"],
+  ["browser","dns","2 · DNS lookup","The browser obtains the IP address associated with the host name.","blue"],
+  ["browser","server","3 · TCP connection","The browser establishes a TCP connection to the web server's HTTP port (80 by default). Use the separate handshake lesson to inspect SYN, SYN-ACK and ACK.","cyan"],
+  ["browser","server","4 · HTTP GET /publish/index.html","The browser requests the resource identified by the path.","blue"],
+  ["server","browser","5 · HTTP 200 OK + HTML","The server returns an HTTP response containing the HTML document.","green"],
+  ["browser","server","6 · Fetch referenced objects","The browser parses the page and may request images and other referenced resources before rendering the page.","green"]
+ ],
+ quiz:{q:"Which statement correctly distinguishes URL, HTTP and HTML?",options:["URL is the page language; HTTP is the host name; HTML is the transport protocol","URL identifies a resource, HTTP fetches it, and HTML describes page content","HTML resolves domain names; URL transfers files; HTTP draws the page","All three are application-layer transport protocols"],correct:1,explain:"The URL identifies where the resource is, HTTP defines the request/response exchange, and HTML is the document language used to represent page content."}
+},
+{
+ id:"http",group:"3",index:"3.2",title:"HTTP messages and status codes",
+ subtitle:"What exactly does a browser send, and what does the server return?",
+ protocol:"HTTP REQUEST / RESPONSE",
+ problem:"The client and server need a predictable message structure so that each side can identify the requested operation, metadata and returned content.",
+ how:"An HTTP message has a start line, header lines, a blank line and an optional body. A request line contains method, URL and version; a response status line contains version, status code and reason phrase.",
+ facts:[
+  ["Request methods","GET reads; POST submits data; HEAD asks for headers only; PUT, DELETE and OPTIONS are also defined."],
+  ["Message boundary","A blank line (CRLF) separates headers from the optional body."],
+  ["Status classes","1xx informational · 2xx success · 3xx redirect · 4xx client error · 5xx server error."],
+  ["Examples","200 OK · 301 Moved Permanently · 404 Not Found · 503 Service Unavailable."]
+ ],
+ bullets:["Headers use name:value fields, such as Host, Connection, User-Agent, Content-Type and Content-Length.","The request body is optional; a GET request often has no body, while a form submission may use POST with a body.","A 404 indicates that the requested resource was not found; a 503 indicates that the service is unavailable."],
+ actors:[["🌐","Browser","HTTP client"],["🗄️","Web server","HTTP server"]],
+ steps:[
+  ["browser","server","Request line · GET /dir/index.htm HTTP/1.1","The method says what operation the client wants; the path identifies the resource and the version identifies the HTTP format.","blue"],
+  ["browser","server","Headers · Host / User-Agent / Connection","Headers provide metadata, such as the target host, browser identity and whether the connection should close.","blue"],
+  ["browser","server","Blank line · optional request body","The blank line ends the headers. A body may follow when the request carries data, such as a submitted form.","blue"],
+  ["server","browser","Status line · HTTP/1.1 200 OK","The response begins with the HTTP version, a status code and a reason phrase.","green"],
+  ["server","browser","Response headers + HTML body","Content-Type describes the returned content; Content-Length can describe its size; the body contains the page.","green"]
+ ],
+ quiz:{q:"A browser requests /images/logo.png, but that path does not exist on the server. Which status code class should the server use?",options:["2xx success","3xx redirect","4xx client error","5xx server error"],correct:2,explain:"A missing requested resource is a client-side request error, commonly reported as 404 Not Found (4xx)."}
+},
+{
+ id:"connections",group:"3",index:"3.3",title:"HTTP connection strategies and RTT",
+ subtitle:"Why can keeping a connection open make a page load faster?",
+ protocol:"NON-PERSISTENT · PERSISTENT · PIPELINED · HTTP/2",
+ problem:"A web page may contain many objects. Reopening a TCP connection for every object adds round trips and connection overhead.",
+ how:"Non-persistent HTTP uses a new TCP connection for each object. Persistent HTTP reuses a connection. Pipelining sends multiple requests back-to-back; HTTP/2 supports multiple requests over one connection and compresses headers.",
+ facts:[
+  ["RTT","Round-trip time: time for a small message to reach the server and return."],
+  ["Non-persistent","For each object: about 2 RTTs (connection + request/response)."],
+  ["Persistent","One TCP setup, then roughly one RTT per object in the presentation's model."],
+  ["Pipelined","One setup + page request + grouped requests for embedded objects."]
+ ],
+ bullets:["Presentation example: one HTML file plus 10 images = 11 objects.","Non-persistent: 11 × 2 = 22 RTT. Persistent: 1 + 11 = 12 RTT. Pipelined: 1 + 1 + 1 = 3 RTT.","With RTT = 50 ms, the simplified estimates are 1.1 s → 0.6 s → 0.15 s, plus transfer time.","HTTP/2 can multiplex many requests on one connection and compress headers; the exact performance depends on network and server conditions."],
+ actors:[["🌐","Browser","Requests 11 objects"],["🔗","TCP connection","Setup / reuse"],["🗄️","Web server","Returns objects"]],
+ steps:[
+  ["browser","tcp","Non-persistent · new connection","For each object, the browser establishes a new TCP connection and then requests that object. This repeats 11 times.","red"],
+  ["browser","tcp","Persistent · reuse connection","The browser establishes one TCP connection and keeps it open while requesting multiple objects.","amber"],
+  ["browser","server","Pipelining · requests back-to-back","The browser sends multiple requests without waiting for each response before sending the next request.","green"],
+  ["server","browser","HTTP/2 · multiplexed responses","HTTP/2 can interleave multiple streams over one connection and compress headers.","cyan"]
+ ],
+ quiz:{q:"A page contains 1 HTML file and 4 images on the same server. Using the presentation's simplified model, how many RTTs does pipelining require?",options:["3 RTT","6 RTT","10 RTT","12 RTT"],correct:0,explain:"The model counts one RTT for TCP setup, one for the HTML request and one for all four image requests sent together: 3 RTT total."}
+},
+{
+ id:"cookies",group:"3",index:"3.4",title:"Cookies and web caches",
+ subtitle:"How can a stateless protocol support a shopping cart and faster repeat visits?",
+ protocol:"HTTP COOKIES · PROXY / WEB CACHE",
+ problem:"HTTP is stateless, but applications often need to associate multiple requests with the same user or session. Repeatedly downloading popular objects from a distant origin server also wastes time and access-link capacity.",
+ how:"A cookie is an identifier stored by the browser and returned on later requests. A web cache stores copies of recently requested objects and serves them locally when possible.",
+ facts:[
+  ["Set-Cookie","The server sends an identifier in a response; it also keeps a corresponding record."],
+  ["Cookie","The browser returns the identifier in later requests to that server."],
+  ["Cache hit","The cache already has the requested object and replies locally."],
+  ["Cache miss","The cache fetches the object from the origin, stores a copy and replies."]
+ ],
+ bullets:["Example: the server creates ID ad42, sends Set-Cookie: ad42, and later receives Cookie: ad42 to retrieve the user's cart record.","A campus cache can fetch an object once over a slow access link and serve subsequent requests at local-network speed.","Cookies provide application-level state; caches reduce repeated network transfers."],
+ actors:[["🌐","Browser","Stores cookie ID"],["⚡","Campus cache","Stores web objects"],["🗄️","Origin server","Content + user record"]],
+ steps:[
+  ["browser","server","First request · no cookie","The browser visits the site for the first time and sends an HTTP request without the site's session identifier.","blue"],
+  ["server","browser","Response · Set-Cookie: ad42","The server creates a record associated with ad42 and tells the browser to store that identifier.","green"],
+  ["browser","server","Later request · Cookie: ad42","The browser sends the stored identifier. The server uses it to find the corresponding session or shopping-cart record.","blue"],
+  ["browser","cache","Request object · cache lookup","A proxy cache checks whether it already stores the requested web object.","cyan"],
+  ["cache","server","MISS · fetch and store","If the object is absent, the cache obtains it from the origin server, stores a copy and forwards it to the browser.","amber"],
+  ["cache","browser","HIT · local response","A later request can be served from the cache without fetching the object again from the origin.","green"]
+ ],
+ quiz:{q:"A campus web cache receives a request for an object it has not stored. What happens on a cache miss?",options:["It returns an empty response","It asks DHCP for a new IP address","It fetches the object from the origin, stores it and replies","It sends a TCP SYN to every campus computer"],correct:2,explain:"On a miss, the cache fetches the object from the origin server, stores a copy and then returns it to the requester."}
+},
+{
+ id:"smtp",group:"4",index:"4.1",title:"Sending e-mail with SMTP",
+ subtitle:"How does a message travel from the sender's app to the recipient's mail server?",
+ protocol:"SMTP · TCP PORT 25 · PUSH",
+ problem:"Mail applications do not normally communicate directly with one another across the Internet. Messages must be accepted, queued and transferred between mail servers so that the recipient can read them later.",
+ how:"The sender's user agent submits mail to its mail server. SMTP pushes the message from the sender's server to the receiver's server over TCP port 25. The receiving server stores it in the recipient's mailbox.",
+ facts:[
+  ["User agents","Mail applications used to compose and read messages."],
+  ["Mail servers","Always-on systems with user mailboxes and outgoing queues."],
+  ["SMTP","Push protocol; TCP port 25 between mail servers in this chapter."],
+  ["E-mail structure","Envelope is used for delivery; content is what the recipient reads."]
+ ],
+ bullets:["Typical SMTP dialogue: HELO, MAIL FROM, RCPT TO, DATA and QUIT, with three-digit server replies.","The envelope contains delivery information such as MAIL FROM and RCPT TO. The content contains headers (From, To, Date, Subject) and the body.","Reading mail is a separate pull operation, normally using POP3 or IMAP."],
+ actors:[["📱","Sender's app","Composes message"],["🗄️","Sender server","Queue + SMTP client"],["🗄️","Receiver server","Mailbox + SMTP server"],["💻","Recipient app","Reads message"]],
+ steps:[
+  ["sender","out","1 · Submit outgoing message","The sender's user agent gives the message to its mail server, which queues it for delivery.","blue"],
+  ["out","in","2 · SMTP push","The sender's server opens a TCP connection to the receiving mail server (port 25) and transfers the message using SMTP commands.","cyan"],
+  ["in","in","3 · Store in mailbox","The receiving server accepts the message and places it in the recipient's mailbox.","green"],
+  ["recipient","in","4 · Recipient reads later","The recipient's app retrieves the stored message using a reading protocol such as IMAP or POP3.","green"]
+ ],
+ quiz:{q:"Which protocol is used to push an e-mail from one mail server to another in this chapter?",options:["POP3","IMAP","SMTP","TFTP"],correct:2,explain:"SMTP is the push protocol used to transfer outgoing mail between mail servers, using TCP port 25 in the presentation."}
+},
+{
+ id:"mailbox",group:"4",index:"4.2",title:"Reading e-mail: POP3, IMAP and webmail",
+ subtitle:"Why can the same mailbox behave differently on a phone and a laptop?",
+ protocol:"POP3 · TCP 110  |  IMAP · TCP 143  |  WEBMAIL · HTTP",
+ problem:"Users may read mail from several devices. The reading protocol determines whether messages are downloaded to one device or kept and synchronised on the server.",
+ how:"POP3 commonly downloads messages and may delete them from the server. IMAP keeps the mailbox on the server and synchronises folders, read state and message information across devices. Webmail uses HTTP between browser and mail server.",
+ facts:[
+  ["POP3","TCP 110; log in, download, usually delete from server."],
+  ["IMAP","TCP 143; mail stays on server; folders and search are synchronised."],
+  ["Webmail","Browser ↔ mail server over HTTP; server-to-server delivery still uses SMTP."],
+  ["Trade-off","POP3 can suit one-device download; IMAP supports a shared mailbox across devices."]
+ ],
+ bullets:["With POP3, a message downloaded and deleted by the phone may not be available to the laptop.","With IMAP, moving a message into a folder on the phone is reflected when the laptop connects to the same mailbox.","IMAP generally requires connectivity to access and synchronise the server-side mailbox."],
+ actors:[["📱","Phone","First reading device"],["🗄️","Mail server","Mailbox + folders"],["💻","Laptop","Second reading device"]],
+ steps:[
+  ["phone","server","POP3 · log in and download","The phone retrieves messages from the server. In the common behaviour described in the presentation, downloaded messages are usually deleted from the server.","amber"],
+  ["server","phone","POP3 · local copy","The message is now stored on the phone. A later laptop session may not see it if it was deleted from the server.","amber"],
+  ["phone","server","IMAP · read and move to folder","With IMAP, the phone changes the server-side mailbox state, such as marking a message as read or moving it to a folder.","blue"],
+  ["server","laptop","IMAP · synchronise mailbox","The laptop sees the same message and folder state because the mailbox remains on the server.","green"]
+ ],
+ quiz:{q:"A user reads a message on a phone and moves it into the “Course” folder. Which protocol is designed to make that folder change visible on a laptop too?",options:["POP3","IMAP","SMTP","TFTP"],correct:1,explain:"IMAP keeps the mailbox and folders on the server and synchronises their state across devices."}
+},
+{
+ id:"mime",group:"4",index:"4.2 · MIME",title:"MIME: attachments and non-ASCII content",
+ subtitle:"How can e-mail carry images, files and characters beyond basic ASCII?",
+ protocol:"MIME · CONTENT-TYPE + CONTENT-TRANSFER-ENCODING",
+ problem:"The basic SMTP model in the presentation carries 7-bit ASCII text. Binary files, images and non-ASCII characters cannot simply be inserted as raw bytes into that text format.",
+ how:"MIME extends e-mail with headers describing the content type and transfer encoding. Base64 converts groups of three bytes into four printable ASCII characters.",
+ facts:[
+  ["Content-Type","Describes the media type, such as text/html or image/jpeg."],
+  ["Content-Transfer-Encoding","Describes an encoding such as base64 or quoted-printable."],
+  ["Base64","Three bytes (24 bits) are split into four 6-bit groups."],
+  ["Overhead","Four encoded characters represent three original bytes: about one-third larger."]
+ ],
+ bullets:["The base64 alphabet contains A–Z, a–z, 0–9, + and /.","For example, the three ASCII characters “Hi!” are encoded as SGkh.","MIME preserves the SMTP transfer model while describing how the receiver should interpret the content."],
+ actors:[["📎","Original file","Binary / non-ASCII"],["✉️","Mail sender","MIME encoding"],["🗄️","Mail server","SMTP transfer"],["📥","Recipient","MIME decoding"]],
+ steps:[
+  ["file","sender","1 · Select attachment","The original message contains content that is not plain 7-bit ASCII, such as an image or a file.","blue"],
+  ["sender","sender","2 · Add MIME headers","The message includes Content-Type and Content-Transfer-Encoding headers to describe the content and its representation.","cyan"],
+  ["sender","server","3 · Encode as base64","The sender converts each three-byte group into four printable ASCII characters so it can be carried in the text-oriented SMTP message.","blue"],
+  ["server","recipient","4 · SMTP carries the message","The mail server transfers the MIME-formatted message to the receiving mail server.","green"],
+  ["recipient","file","5 · Decode and interpret","The recipient uses the MIME headers to decode the content and present the attachment in the appropriate form.","green"]
+ ],
+ quiz:{q:"In base64, how many encoded characters represent three input bytes (ignoring padding cases)?",options:["Two","Three","Four","Eight"],correct:2,explain:"Three bytes contain 24 bits. Base64 divides them into four 6-bit values, producing four printable characters."}
+},
+{
+ id:"ftp",group:"5",index:"5.1",title:"FTP: transferring files",
+ subtitle:"Why does FTP use separate control and data connections?",
+ protocol:"FTP · TCP CONTROL PORT 21 · DATA PORT 20 (CLASSIC ACTIVE-MODE EXAMPLE)",
+ problem:"Applications need to copy complete files between computers that may use different operating systems. The user also needs commands to log in, list files and select transfers.",
+ how:"FTP separates session control from file data. The control connection stays open for the session; a separate data connection is opened for each file transfer and closed when that transfer ends.",
+ facts:[
+  ["Control","TCP server port 21; commands such as USER, PASS, LIST, RETR, STOR and QUIT."],
+  ["Data","In the presentation's classic example, TCP server port 20; opened for each file transfer."],
+  ["Session","A main server process accepts clients; a subordinate process can serve each transfer."],
+  ["Two files","One control connection + two data connections = three TCP connections."]
+ ],
+ bullets:["The control connection carries commands and replies, not the file contents.","The data connection carries the file and is closed after the transfer.","FTP implementations can use different active/passive connection arrangements; the diagram follows the port-20 data-connection example in the supplied presentation."],
+ actors:[["💻","FTP client","Login + RETR"],["🎛️","Control channel","TCP port 21"],["📦","Data channel","TCP port 20"],["🗄️","FTP server","File storage"]],
+ steps:[
+  ["client","control","1 · Connect to TCP port 21","The client opens the control connection and begins the FTP session.","blue"],
+  ["client","control","2 · USER / PASS / RETR","Commands authenticate the user and request a file such as report.pdf.","blue"],
+  ["server","data","3 · Open data connection","The server establishes the separate data connection used for the selected file transfer.","amber"],
+  ["data","client","4 · Transfer file bytes","The file contents flow over the data connection, which closes when that transfer is complete.","green"],
+  ["client","control","5 · QUIT","The client ends the FTP session and closes the control connection.","cyan"]
+ ],
+ quiz:{q:"An FTP client logs in once and downloads two files in the presentation's model. How many TCP connections are opened in total?",options:["One","Two","Three","Four"],correct:2,explain:"There is one control connection on port 21 for the session, plus one data connection on port 20 for each of the two files: three total."}
+},
+{
+ id:"tftp-telnet",group:"5",index:"5.1",title:"TFTP and TELNET",
+ subtitle:"A lightweight block transfer protocol and a remote terminal protocol.",
+ protocol:"TFTP · UDP 69  |  TELNET · TCP 23",
+ problem:"Some environments need a very small file-transfer mechanism with simple acknowledgements. Others need interactive remote terminal access, but the older TELNET protocol does not protect passwords.",
+ how:"TFTP transfers numbered 512-byte blocks using stop-and-wait: each block is acknowledged and retransmitted after a timeout. TELNET sends keystrokes to a remote host and returns its output using a Network Virtual Terminal format.",
+ facts:[
+  ["TFTP","UDP port 69; no login or directory listing in the described service."],
+  ["TFTP blocks","512 bytes; each block waits for an ACK; timeout triggers retransmission."],
+  ["End of file","A block shorter than 512 bytes marks the end; exactly 1,024 bytes needs an empty third block."],
+  ["TELNET","TCP port 23; passwords travel as plain text. SSH has replaced it for secure remote login."]
+ ],
+ bullets:["TFTP's stop-and-wait method is simple but limits throughput when round-trip times are high.","TELNET's NVT hides differences between terminal systems, but it does not encrypt the session.","Do not use TELNET for secure remote administration; the presentation identifies SSH as its replacement."],
+ actors:[["💻","Client","Requests blocks / sends keys"],["📡","TFTP server","UDP block service"],["🖥️","Remote host","TELNET terminal"]],
+ steps:[
+  ["client","tftp","TFTP · request file","The client requests a file from the TFTP server using the simple UDP-based protocol.","blue"],
+  ["tftp","client","Block 1 · 512 bytes","The server sends the first numbered data block. The client must acknowledge it before the next block proceeds.","green"],
+  ["client","tftp","ACK 1","The acknowledgement confirms receipt. If it does not arrive before timeout, the block is retransmitted.","cyan"],
+  ["tftp","client","Final short block · 276 bytes","A 1,300-byte file uses two full 512-byte blocks and a final 276-byte block, which marks the end of the file.","green"],
+  ["client","remote","TELNET · keystrokes / output","In a separate remote-login example, keystrokes travel to the remote host and terminal output returns. The session is unencrypted.","amber"]
+ ],
+ quiz:{q:"A TFTP file is exactly 1,024 bytes long. According to the block-ending rule in the presentation, what is needed to signal the end?",options:["No final acknowledgement","A third, empty data block","A 1,024-byte block","A TCP FIN segment"],correct:1,explain:"A block shorter than 512 bytes marks the end. Since 1,024 bytes is exactly two full blocks, an empty third block is needed."}
+},
+{
+ id:"snmp",group:"5",index:"5.2",title:"SNMP: network management",
+ subtitle:"How can an administrator monitor devices and learn about failures?",
+ protocol:"SNMP · UDP · AGENT PORT 161 / MANAGER PORT 162",
+ problem:"A network administrator needs to monitor, test, configure and control many routers, switches and servers, including faults, configuration, accounting, performance and security.",
+ how:"A manager communicates with an agent on each managed device. The agent exposes variables in a Management Information Base (MIB). The manager can poll with GET/SET; an agent can send a trap when an important event occurs.",
+ facts:[
+  ["Manager","Management station; acts as the SNMP client."],
+  ["Agent","Runs on a managed router, switch or server and exposes its MIB."],
+  ["Polling","GET/SET requests go to the agent on UDP port 161."],
+  ["Trap","Unsolicited event notification is sent to the manager on UDP port 162."]
+ ],
+ bullets:["MIB variables are arranged in a naming tree; SMI defines naming and encoding rules.","Polling gives regular statistics but creates traffic and may notice failures only at the next poll.","A trap reports a serious event immediately, without waiting for the next polling interval."],
+ actors:[["🖥️","NOC manager","Polls + receives traps"],["📡","Router agent","SNMP agent process"],["📊","MIB","Device variables"]],
+ steps:[
+  ["manager","agent","GET ifInOctets · UDP 161","The manager asks the device agent for an interface counter, for example every five minutes.","blue"],
+  ["agent","mib","Read the requested MIB object","The agent looks up the requested variable in the device's Management Information Base.","cyan"],
+  ["mib","agent","Return the counter value","The MIB provides the current value to the agent, which prepares the SNMP response.","green"],
+  ["agent","manager","Response · counter value","The agent returns the requested value to the manager.","green"],
+  ["manager","agent","SET · configuration variable","Where permitted, the manager can request a change to a managed variable using SET.","amber"],
+  ["agent","manager","TRAP · linkDown · UDP 162","If a serious event occurs, such as a link failure, the agent sends a trap immediately rather than waiting for the next poll.","red"]
+ ],
+ quiz:{q:"A router detects a link failure and must notify the manager immediately. Which SNMP mechanism is used?",options:["A GET request to port 80","A trap sent to the manager on port 162","A DHCPDISCOVER broadcast","An HTTP 301 response"],correct:1,explain:"An SNMP trap is an unsolicited notification from the agent to the manager; the presentation identifies manager port 162."}
+},
+{
+ id:"p2p",group:"5",index:"5.3",title:"P2P file sharing: Napster to BitTorrent",
+ subtitle:"How can peers share a file without relying on one central file server?",
+ protocol:"PEER-TO-PEER · DIRECTORY / FLOODING / TRACKER + CHUNKS",
+ problem:"A central server must upload data to every client and can become a bottleneck. Peer-to-peer systems let ordinary hosts upload to one another, so each new peer can add capacity.",
+ how:"P2P systems evolved through different ways to discover content and exchange it: Napster used a central directory, Gnutella flooded queries to neighbours, and BitTorrent uses a tracker and exchanges file chunks among peers.",
+ facts:[
+  ["Napster","Central directory knows who has each file; transfer is peer-to-peer. The directory is a bottleneck and single point of failure."],
+  ["Gnutella","No central directory; queries are flooded to neighbours within a limited range, creating search traffic."],
+  ["BitTorrent","A tracker lists peers; a file is split into chunks; peers favour rarest-first and upload to peers sending fastest."],
+  ["Scaling example","For N = 30, the presentation's simplified model gives 3 h for client–server and 0.75 h for P2P."]
+ ],
+ bullets:["In the presentation's model, the server uploads at 10u, each peer uploads at u, and F/u = 1 hour.","Client–server lower bound: T ≥ N·F/(10u) = N/10 hours.","P2P lower bound: T ≥ N·F/(10u + N·u) = N/(10 + N) hours.","Distributed hash tables (DHTs), such as Chord, can locate content without a central directory; this is listed as self-study in the presentation."],
+ actors:[["🧭","Tracker / directory","Helps peers discover content"],["💻","Peer A","Downloads + uploads"],["💻","Peer B","Exchanges chunks"],["💻","Peer C","Adds upload capacity"]],
+ steps:[
+  ["peerA","tracker","1 · Discover peers","A peer contacts the tracker or directory to learn which peers are participating in the file distribution.","blue"],
+  ["tracker","peerA","2 · Peer list","The tracker returns information about peers that have the requested torrent or file.","green"],
+  ["peerA","peerB","3 · Request a missing chunk","Peers exchange chunks directly instead of downloading the entire file from one central file server.","cyan"],
+  ["peerB","peerC","4 · Rarest-first exchange","BitTorrent peers prioritise rare pieces so that less common chunks remain available in the swarm.","amber"],
+  ["peerC","peerA","5 · Upload capacity grows","Peers also upload to others. Each new peer can add upload capacity, helping P2P scale as participation increases.","green"]
+ ],
+ quiz:{q:"In BitTorrent, why is the file divided into chunks and exchanged among peers?",options:["So every peer must contact the origin server for every byte","So peers can exchange different parts directly and contribute upload capacity","To eliminate all need for content discovery","To make every transfer use UDP port 69"],correct:1,explain:"Chunk exchange lets peers download different pieces from one another while also uploading pieces they already have, adding capacity to the swarm."}
+},
+{
+ id:"summary",group:"6",index:"SUMMARY",title:"The application layer in one picture",
+ subtitle:"Follow the laptop's journey: join Wi-Fi, resolve a name, open a page, send mail and share resources.",
+ protocol:"APPLICATION SERVICES · TCP OR UDP · CLIENT–SERVER OR P2P",
+ problem:"A network application is not a single protocol. Different tasks need different services, message rules, transport choices and communication models.",
+ how:"A laptop first receives its network configuration through DHCP, resolves names with DNS, reaches services through sockets, exchanges web data with HTTP, sends and reads mail, and may use file-transfer, management or P2P services.",
+ facts:[
+  ["Process addressing","Application services are reached through an IP address and port."],
+  ["UDP examples","DNS, DHCP, SNMP and TFTP use UDP in the presentation."],
+  ["TCP examples","HTTP, SMTP, POP3/IMAP, FTP and TELNET use TCP in the presentation."],
+  ["Architecture","Client–server centralises service; P2P distributes exchange and upload capacity."]
+ ],
+ bullets:["Application protocols define message types, syntax, semantics and rules.","UDP is used for the short request/response or lightweight services listed in the presentation; TCP supports the reliable transfers listed there.","A server must remain available and may become a bottleneck. In P2P, every new peer can also contribute upload capacity."],
+ actors:[["💻","Laptop","Application processes"],["📡","Network services","DHCP + DNS"],["🗄️","Web server","HTTP service"],["✉️","Mail server","SMTP + mailbox"],["🌐","Other peers","FTP · SNMP · P2P"]],
+ steps:[
+  ["laptop","services","1 · DHCP","The laptop receives an IP address, subnet mask, default router and DNS server.","blue"],
+  ["laptop","services","2 · DNS","The laptop resolves a domain name into an IP address.","cyan"],
+  ["laptop","web","3 · Socket + TCP + HTTP","The browser reaches the web server's IP and port, establishes TCP and exchanges HTTP messages.","green"],
+  ["laptop","mail","4 · SMTP + POP3 / IMAP","Mail is pushed between servers with SMTP and read by the recipient using POP3 or IMAP.","amber"],
+  ["laptop","peers","5 · Other application services","FTP transfers files, SNMP manages devices and P2P systems distribute files among peers.","purple"]
+ ],
+ quiz:{q:"Which statement best describes the role of the application layer?",options:["It chooses the physical route through routers","It defines application messages and the rules programs use to exchange them","It converts IP addresses into Ethernet signals","It guarantees that every application uses TCP"],correct:1,explain:"The application layer defines the protocols and services used by network applications. Different applications can use TCP or UDP depending on the service."}
+}
+];
+
+
+const actorIdsByLesson = {
+ protocols:["client","rules","server"],
+ ports:["server","os","client"],
+ dhcp:["client","lan","server"],
+ dns:["host","local","root","tld","auth"],
+ handshake:["client","server"],
+ web:["browser","dns","server"],
+ http:["browser","server"],
+ connections:["browser","tcp","server"],
+ cookies:["browser","cache","server"],
+ smtp:["sender","out","in","recipient"],
+ mailbox:["phone","server","laptop"],
+ mime:["file","sender","server","recipient"],
+ ftp:["client","control","data","server"],
+ "tftp-telnet":["client","tftp","remote"],
+ snmp:["manager","agent","mib"],
+ p2p:["tracker","peerA","peerB","peerC"],
+ summary:["laptop","services","web","mail","peers"]
+};
+
+const groups = [
+ {id:"1",title:"How applications talk",items:["protocols","ports"]},
+ {id:"2",title:"Getting online: DHCP & DNS",items:["dhcp","dns"]},
+ {id:"3",title:"The World Wide Web",items:["handshake","web","http","connections","cookies"]},
+ {id:"4",title:"Electronic mail",items:["smtp","mailbox","mime"]},
+ {id:"5",title:"More application services",items:["ftp","tftp-telnet","snmp","p2p"]},
+ {id:"6",title:"Chapter summary",items:["summary"]}
+];
+const lessonById = Object.fromEntries(lessons.map(l=>[l.id,l]));
+let currentId = "protocols";
+let played = 0;
+let quizChoice = null;
+let autoTimer = null;
+let zoom = 1, rx = 7, ry = -8;
+let dragging = false, lastX = 0, lastY = 0;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function renderNavigation(){
+ const nav=$("navigation");
+ nav.innerHTML=groups.map(g=>{
+  const groupItems=g.items.map((id,i)=>{
+   const l=lessonById[id];
+   return `<button class="nav-item ${id===currentId?"active":""}" data-lesson="${id}"><span class="num">${esc(l.index)}</span><span>${esc(l.title)}</span></button>`;
+  }).join("");
+  return `<div class="nav-group"><div class="nav-group-title"><span>${g.id}</span>${esc(g.title)}</div>${groupItems}</div>`;
+ }).join("");
+ nav.querySelectorAll("[data-lesson]").forEach(b=>b.addEventListener("click",()=>loadLesson(b.dataset.lesson)));
+}
+
+function loadLesson(id){
+ stopAuto();
+ currentId=id;
+ played=0;
+ quizChoice=null;
+ renderNavigation();
+ renderLesson();
+}
+
+function renderLesson(){
+ const l=lessonById[currentId];
+ $("lessonIndex").textContent=`PART ${l.group} · ${l.index}`;
+ $("lessonTitle").textContent=l.title;
+ $("lessonSubtitle").textContent=l.subtitle;
+ $("stageCaption").textContent=l.protocol;
+ $("sceneProtocol").textContent=l.protocol;
+ $("actors").style.setProperty("--actor-count",l.actors.length);
+ $("actors").innerHTML=l.actors.map((a,i)=>`<div class="actor" data-actor="${actorIdsByLesson[currentId][i]}"><div class="actor-icon">${esc(a[0])}</div><strong>${esc(a[1])}</strong><small>${esc(a[2])}</small></div>`).join("");
+ $("timeline").innerHTML='<div class="timeline-empty">Press “Play next step” to start the exchange.</div>';
+ $("timelineCount").textContent="0 messages";
+ $("stepCounter").textContent=`0 / ${l.steps.length} steps`;
+ $("statusText").textContent="Ready. Start the simulation.";
+ $("progressFill").style.width="0%";
+ $("progressText").textContent="0%";
+ $("playNext").disabled=false;
+ $("playNext").textContent="▶ Play next step";
+ $("playAll").disabled=false;
+ renderConcept(l);
+ renderQuiz(l);
+ setView(zoom,rx,ry);
+ $("stageFrame").scrollTop=0;
+}
+
+function renderConcept(l){
+ let html=`<div class="panel-head"><div class="panel-icon">◇</div><div><div class="panel-kicker">Concept and purpose</div><h3>What problem does it solve?</h3></div></div>
+ <div class="problem">${esc(l.problem)}</div>
+ <div class="panel-kicker">How the technique works</div><p class="info-copy">${esc(l.how)}</p>
+ <div class="fact-grid">${l.facts.map(f=>`<div class="fact"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join("")}</div>
+ <div class="panel-kicker" style="margin-top:14px">Key points</div><ul class="points">${l.bullets.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+ if(l.layers){
+  html+=`<div class="ports-wrap"><div class="ports-title">Five-layer Internet model</div><div class="layer-stack">${l.layers.map(x=>`<div class="layer-row ${x[2]?"active":""}"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join("")}</div><div class="model-grid">${l.models.map(x=>`<div class="model-card"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join("")}</div></div>`;
+ }
+ if(l.ports){
+  html+=`<div class="ports-wrap"><div class="ports-title">Well-known service ports from the presentation</div><div class="port-grid">${l.ports.map(p=>`<div class="port-item"><b>${esc(p[0])}</b><span>${esc(p[1])} <em>${esc(p[2])}</em></span></div>`).join("")}</div></div>`;
+ }
+ if(l.note) html+=`<div class="note"><strong>Layer distinction:</strong> ${esc(l.note)}</div>`;
+ $("conceptPanel").innerHTML=html;
+}
+
+function renderQuiz(l){
+ const q=l.quiz;
+ $("quizPanel").innerHTML=`<div class="panel-head"><div class="panel-icon">?</div><div><div class="panel-kicker">Check your understanding</div><h3>Quick check</h3></div></div>
+ <p class="quiz-question">${esc(q.q)}</p>
+ <div class="quiz-options">${q.options.map((o,i)=>`<button class="quiz-option" data-option="${i}"><span class="letter">${String.fromCharCode(65+i)}</span><span>${esc(o)}</span></button>`).join("")}</div>
+ <div class="quiz-feedback" id="quizFeedback"></div>`;
+ $("quizPanel").querySelectorAll("[data-option]").forEach(b=>b.addEventListener("click",()=>chooseAnswer(Number(b.dataset.option))));
+}
+
+function chooseAnswer(i){
+ const l=lessonById[currentId],q=l.quiz;
+ quizChoice=i;
+ $("quizPanel").querySelectorAll("[data-option]").forEach((b,j)=>{
+  b.classList.remove("correct","wrong");
+  if(j===q.correct)b.classList.add("correct");
+  else if(j===i)b.classList.add("wrong");
+ });
+ const fb=$("quizFeedback");
+ fb.classList.add("show");
+ fb.innerHTML=`<strong>${i===q.correct?"Correct.":"Not quite."}</strong> ${esc(q.explain)}`;
+}
+
+function playNext(){
+ const l=lessonById[currentId];
+ if(played>=l.steps.length)return;
+ const s=l.steps[played];
+ const ids=actorIdsByLesson[currentId];
+ const from=ids.indexOf(s[0]),to=ids.indexOf(s[1]);
+ const x1=(from+.5)*1000/ids.length, x2=(to+.5)*1000/ids.length;
+ const colors={blue:"#42adff",green:"#39d6a4",cyan:"#5bd5ed",amber:"#ffbd59",red:"#ff737d",purple:"#b89cff"};
+ const color=colors[s[4]]||colors.blue;
+ const markerId=`arrow-${currentId}-${played}`;
+ const svg=`<svg viewBox="0 0 1000 58" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="${markerId}" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="${color}"></path></marker></defs><line x1="${x1}" y1="7" x2="${x2}" y2="49" stroke="${color}" stroke-width="3" marker-end="url(#${markerId})" stroke-linecap="round"></line></svg>`;
+ const midpoint=(x1+x2)/2/10;
+ const row=document.createElement("div");
+ row.className="message-row";
+ row.innerHTML=`<div class="arrow-track">${svg}<div class="arrow-label" style="left:${midpoint}%">${esc(s[2])}</div></div><div class="message-foot"><span class="step-no">STEP ${String(played+1).padStart(2,"0")}</span><span>${esc(s[3])}</span></div>`;
+ if(played===0)$("timeline").innerHTML="";
+ $("timeline").appendChild(row);
+ $("actors").querySelectorAll(".actor").forEach(a=>a.classList.remove("active"));
+ const fromActor=$("actors").querySelector(`[data-actor="${CSS.escape(s[0])}"]`);
+ const toActor=$("actors").querySelector(`[data-actor="${CSS.escape(s[1])}"]`);
+ if(fromActor)fromActor.classList.add("active");
+ if(toActor)toActor.classList.add("active");
+ played++;
+ const pct=Math.round(played/l.steps.length*100);
+ $("timelineCount").textContent=`${played} message${played===1?"":"s"}`;
+ $("stepCounter").textContent=`${played} / ${l.steps.length} steps`;
+ $("progressFill").style.width=pct+"%";
+ $("progressText").textContent=pct+"%";
+ $("statusText").textContent=played===l.steps.length?"Exchange complete. Review the full message sequence.":`Step ${played}: ${s[2]}`;
+ if(played===l.steps.length){
+  $("playNext").disabled=true;
+  $("playNext").textContent="✓ Complete";
+  $("playAll").disabled=true;
+ }
+ row.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+
+function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}}
+function playAll(){
+ stopAuto();
+ if(played>=lessonById[currentId].steps.length)return;
+ playNext();
+ autoTimer=setInterval(()=>{
+  if(played>=lessonById[currentId].steps.length){stopAuto();return;}
+  playNext();
+  if(played>=lessonById[currentId].steps.length)stopAuto();
+ },950);
+}
+function resetScene(){
+ stopAuto();
+ played=0;
+ renderLesson();
+}
+function setView(z,x,y){
+ zoom=Math.max(.72,Math.min(1.28,z));rx=Math.max(-14,Math.min(20,x));ry=Math.max(-22,Math.min(22,y));
+ const w=$("sceneWorld");
+ w.style.setProperty("--zoom",zoom);
+ w.style.setProperty("--rx",rx+"deg");
+ w.style.setProperty("--ry",ry+"deg");
+}
+$("playNext").addEventListener("click",playNext);
+$("playAll").addEventListener("click",playAll);
+$("resetScene").addEventListener("click",resetScene);
+$("resetAll").addEventListener("click",()=>loadLesson("protocols"));
+$("zoomIn").addEventListener("click",()=>setView(zoom+.08,rx,ry));
+$("zoomOut").addEventListener("click",()=>setView(zoom-.08,rx,ry));
+$("resetView").addEventListener("click",()=>setView(1,7,-8));
+
+const frame=$("stageFrame");
+frame.addEventListener("pointerdown",e=>{
+ if(e.target.closest("button"))return;
+ dragging=true;lastX=e.clientX;lastY=e.clientY;frame.classList.add("dragging");
+ try{frame.setPointerCapture(e.pointerId)}catch(_){}
+});
+frame.addEventListener("pointermove",e=>{
+ if(!dragging)return;
+ const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
+ setView(zoom,rx-dy*.12,ry+dx*.12);
+});
+function endDrag(){dragging=false;frame.classList.remove("dragging")}
+frame.addEventListener("pointerup",endDrag);
+frame.addEventListener("pointercancel",endDrag);
+frame.addEventListener("lostpointercapture",endDrag);
+
+renderNavigation();
+renderLesson();
+</script>
+</body>
+</html>
