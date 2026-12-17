@@ -27,5 +27,5 @@ https://creativecommons.org/licenses/by-nc-nd/4.0/
 
 ### Diapositivas
 
-- [Tema 03   Parte I   Aprendizaje Automático. Machine Learning. Otros tipos de aprendizaje.pdf](diapositivas/Tema%2003%20-%20Parte%20I%20-%20Aprendizaje%20Automa%CC%81tico.%20Machine%20Learning.%20Otros%20tipos%20de%20aprendizaje.pdf)
-- [Tema 03   Parte II   Aprendizaje Automático. Deep Learning.pdf](diapositivas/Tema%2003%20-%20Parte%20II%20-%20Aprendizaje%20Automa%CC%81tico.%20Deep%20Learning.pdf)
+- [Tema 03   Parte I   Aprendizaje Automático. Machine Learning. Otros tipos de aprendizaje.pdf](diapositivas/Tema%2003%20-%20Parte%20I%20-%20Aprendizaje%20Autom%C3%A1tico.%20Machine%20Learning.%20Otros%20tipos%20de%20aprendizaje.pdf)
+- [Tema 03   Parte II   Aprendizaje Automático. Deep Learning.pdf](diapositivas/Tema%2003%20-%20Parte%20II%20-%20Aprendizaje%20Autom%C3%A1tico.%20Deep%20Learning.pdf)
